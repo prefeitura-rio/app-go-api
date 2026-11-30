@@ -343,9 +343,13 @@ func setupVagaRouterWithRoles(vagaRepo services.VagaRepoInterface, empresaRepo s
 	return r
 }
 
+// camposObrigatoriosVagaJSON são os campos que o PUT exige da vaga fora do
+// rascunho (DEV-860), para montar corpos completos nos testes.
+const camposObrigatoriosVagaJSON = `"descricao":"Atendimento ao público","bairro":"Centro","requisitos":"Ensino médio","responsabilidades":"Atender clientes","data_limite":"2099-12-31T23:59:59Z"`
+
 // updatePublishedVaga dispara um PUT de edição sobre uma vaga já publicada.
 func updatePublishedVaga(r *gin.Engine) *httptest.ResponseRecorder {
-	body := bodyOf(`{"titulo":"Nova versão"}`)
+	body := bodyOf(`{"titulo":"Nova versão",` + camposObrigatoriosVagaJSON + `}`)
 	req := httptest.NewRequest(http.MethodPut, "/vagas/"+validUUID, body)
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()

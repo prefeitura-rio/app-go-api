@@ -168,6 +168,42 @@ func resolverOpcaoPCD(entity *empregabilidade.Vaga, qtdTipos int) error {
 	return nil
 }
 
+// recusarCamposObrigatoriosVaziosForaDoRascunho recusa, na vaga em aprovação
+// ou já publicada (qualquer status fora de em_edicao), o PUT que deixaria
+// vazios (ou só com espaços) titulo, descricao, bairro, requisitos e
+// responsabilidades, ou sem data_limite: os campos que o Portal Interno exige
+// para a vaga fora do rascunho. Como o PUT grava o corpo inteiro, um corpo
+// parcial apagaria o conteúdo de uma vaga pública. O rascunho segue livre.
+func recusarCamposObrigatoriosVaziosForaDoRascunho(status empregabilidade.StatusVaga, entity *empregabilidade.Vaga) error {
+	if status == empregabilidade.StatusVagaEmEdicao {
+		return nil
+	}
+	fields := map[string]string{}
+	textos := []struct {
+		campo string
+		valor string
+		msg   string
+	}{
+		{"titulo", entity.Titulo, "Informe o título da vaga."},
+		{"descricao", entity.Descricao, "Informe a descrição da vaga."},
+		{"bairro", entity.Bairro, "Informe o bairro da vaga."},
+		{"requisitos", entity.Requisitos, "Informe os requisitos da vaga."},
+		{"responsabilidades", entity.Responsabilidades, "Informe as responsabilidades da vaga."},
+	}
+	for _, t := range textos {
+		if strings.TrimSpace(t.valor) == "" {
+			fields[t.campo] = t.msg
+		}
+	}
+	if entity.DataLimite == nil {
+		fields["data_limite"] = "Informe a data limite da vaga."
+	}
+	if len(fields) > 0 {
+		return apperrors.ValidationFields("A vaga em aprovação ou publicada não pode ficar sem os campos obrigatórios: envie a vaga completa no PUT.", fields)
+	}
+	return nil
+}
+
 func (s *VagaService) Create(ctx context.Context, entity *empregabilidade.Vaga) (uuid.UUID, error) {
 	criterios, err := normalizarCriteriosBloqueio(entity.CriteriosBloqueio)
 	if err != nil {
@@ -301,6 +337,11 @@ func (s *VagaService) Update(ctx context.Context, entity *empregabilidade.Vaga) 
 	}
 	if entity.IDModeloTrabalho == uuid.Nil {
 		entity.IDModeloTrabalho = existing.IDModeloTrabalho
+	}
+	// O PUT substitui a vaga inteira: fora do rascunho, recusa o corpo que
+	// gravaria vazios os campos que a vaga precisa ter (DEV-860).
+	if err := recusarCamposObrigatoriosVaziosForaDoRascunho(existing.Status, entity); err != nil {
+		return err
 	}
 	// criterios_bloqueio ausente no body mantém o estado gravado; [] desliga todos.
 	if entity.CriteriosBloqueio == nil {
