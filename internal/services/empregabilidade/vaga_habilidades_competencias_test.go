@@ -613,12 +613,12 @@ func TestVagaService_Update_ForaDoRascunho_ListasVaziasRecusadas(t *testing.T) {
 				id := vagaGravada(repo, status)
 				seedHabilidadesCompletas(repo, id)
 
-				err := svc.Update(context.Background(), &empregabilidade.Vaga{
+				err := svc.Update(context.Background(), comCamposObrigatorios(&empregabilidade.Vaga{
 					ID:                       id,
 					Titulo:                   "Analista",
 					AreasAtuacao:             tt.areas,
 					ComportamentoAtitudesIDs: tt.comportamentos,
-				})
+				}))
 				for campo, trecho := range tt.campos {
 					requireFieldError(t, err, campo, trecho)
 				}
@@ -644,7 +644,7 @@ func TestVagaService_Update_ForaDoRascunho_SemListasSegueEditavel(t *testing.T) 
 			svc, repo := novoServicoHabilidades()
 			id := vagaGravada(repo, status)
 
-			require.NoError(t, svc.Update(context.Background(), &empregabilidade.Vaga{ID: id, Titulo: "Analista editado"}))
+			require.NoError(t, svc.Update(context.Background(), comCamposObrigatorios(&empregabilidade.Vaga{ID: id, Titulo: "Analista editado"})))
 			require.NotNil(t, repo.updateWithAssocArg)
 			assert.Nil(t, repo.updateWithAssocArg.AreasAtuacao)
 			assert.Nil(t, repo.updateWithAssocArg.ComportamentoAtitudesIDs)
@@ -659,12 +659,12 @@ func TestVagaService_Update_ForaDoRascunho_ListasPreenchidasGravam(t *testing.T)
 			id := vagaGravada(repo, status)
 			seedHabilidadesCompletas(repo, id)
 
-			err := svc.Update(context.Background(), &empregabilidade.Vaga{
+			err := svc.Update(context.Background(), comCamposObrigatorios(&empregabilidade.Vaga{
 				ID:                       id,
 				Titulo:                   "Analista",
 				AreasAtuacao:             areas(empregabilidade.VagaAreaAtuacao{IDAreaAtuacao: 4, ConhecimentoIDs: []int64{20}}),
 				ComportamentoAtitudesIDs: ids(8),
-			})
+			}))
 			require.NoError(t, err)
 			require.NotNil(t, repo.updateWithAssocArg)
 			assert.Equal(t, []int64{8}, *repo.updateWithAssocArg.ComportamentoAtitudesIDs)
