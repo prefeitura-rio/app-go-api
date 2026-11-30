@@ -107,6 +107,22 @@ func TestInscricaoHandler_Import_OversizedContentLength_RejectedWithoutReading(t
 	mockJobService.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)
 }
 
+func TestInscricaoHandler_Import_FileJustAbove10MBWithinBodyMargin_Rejected(t *testing.T) {
+	r, mockJobService := newImportRouter()
+
+	body, contentType := streamingMultipartBody(t, "enrollments.csv", int64(10<<20)+512*1024)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/courses/1/enrollments/import", body)
+	req.ContentLength = -1
+	req.Header.Set("Content-Type", contentType)
+	w := httptest.NewRecorder()
+
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusBadRequest, w.Code, "body: %s", w.Body.String())
+	assert.Contains(t, w.Body.String(), "Arquivo muito grande")
+	mockJobService.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)
+}
+
 func TestInscricaoHandler_Import_FileExactly10MB_PassesSizeValidation(t *testing.T) {
 	r, mockJobService := newImportRouter()
 	mockJobService.On("Create", mock.Anything, mock.AnythingOfType("*models.Job")).
