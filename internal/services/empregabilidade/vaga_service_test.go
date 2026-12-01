@@ -789,11 +789,11 @@ func TestVagaService_Update_Success(t *testing.T) {
 			Status: empregabilidade.StatusVagaPublicadoAtivo,
 		}
 
-		updated := &empregabilidade.Vaga{
+		updated := comCamposObrigatorios(&empregabilidade.Vaga{
 			ID:     vagaID,
 			Titulo: "Desenvolvedor Go Senior",
 			Status: empregabilidade.StatusVagaEmEdicao, // Tentando mudar status via Update
-		}
+		})
 
 		ctx := context.Background()
 		err := service.Update(ctx, updated)

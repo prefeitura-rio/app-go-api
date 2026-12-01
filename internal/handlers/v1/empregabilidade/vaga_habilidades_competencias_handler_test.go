@@ -282,7 +282,7 @@ func TestVagaHandler_Update_ForaDoRascunho_ListasVazias_400PorCampo(t *testing.T
 			}
 			r := setupVagaRouter(repo, &mockEmpresaRepoForVaga{}, true)
 
-			w, body := doJSON(t, r, http.MethodPut, "/vagas/"+id.String(), `{"titulo":"Analista editado","areas_atuacao":[],"comportamento_atitudes_ids":[]}`)
+			w, body := doJSON(t, r, http.MethodPut, "/vagas/"+id.String(), `{"titulo":"Analista editado",`+camposObrigatoriosVagaJSON+`,"areas_atuacao":[],"comportamento_atitudes_ids":[]}`)
 			require.Equal(t, http.StatusBadRequest, w.Code, w.Body.String())
 			fields, ok := body["fields"].(map[string]any)
 			require.True(t, ok, w.Body.String())
@@ -298,7 +298,7 @@ func TestVagaHandler_Update_ForaDoRascunho_SemListas_200(t *testing.T) {
 	repo := &mockVagaRepoH{entity: &empmodels.Vaga{ID: id, Titulo: "Analista", Status: empmodels.StatusVagaPublicadoAtivo}}
 	r := setupVagaRouter(repo, &mockEmpresaRepoForVaga{}, true)
 
-	w, _ := doJSON(t, r, http.MethodPut, "/vagas/"+id.String(), `{"titulo":"Analista editado"}`)
+	w, _ := doJSON(t, r, http.MethodPut, "/vagas/"+id.String(), `{"titulo":"Analista editado",`+camposObrigatoriosVagaJSON+`}`)
 	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 	assert.Equal(t, "Analista editado", repo.entity.Titulo)
 }

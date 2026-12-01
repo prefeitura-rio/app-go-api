@@ -9452,7 +9452,8 @@ paths:
       consumes:
       - application/json
       description: |-
-        Atualiza uma vaga existente
+        Atualiza uma vaga existente. O corpo substitui a vaga inteira: campos de texto e opcionais ausentes são gravados vazios (as exceções, que mantêm o gravado quando ausentes, estão abaixo e em id_orgao_parceiro, id_contratante, id_regime_contratacao e id_modelo_trabalho).
+        Campos obrigatórios fora do rascunho: em vaga em aprovação, publicada, congelada ou descontinuada (qualquer status diferente de em_edicao), titulo, descricao, bairro, requisitos e responsabilidades vazios (ou só com espaços) e data_limite ausente ou null retornam 400 com o erro de cada campo em "fields", sem gravar nada. O rascunho (em_edicao) não exige esses campos.
         PcD: opcao_pcd (aberta, preferencial ou exclusiva) vale sobre acessibilidade_pcd (descontinuado); sem nenhum dos dois a vaga fica aberta. tipos_pcd ausente mantém os tipos gravados e [] remove todos; exclusiva sem nenhum tipo retorna 400 "Selecione ao menos um tipo de deficiência.".
         Experiência em carteira: experiencia_carteira (qualquer_tempo ou minimo_6_meses) ausente ou null mantém o valor gravado e "" remove a exigência; com a chave "experiencia_carteira" ligada em criterios_bloqueio (enviada ou mantida), a vaga sem experiencia_carteira retorna 400.
         Idade: jovem_aprendiz (Jovem Aprendiz, faixa fixa de 14 a 24 anos) ausente ou null mantém o valor gravado; com a chave "jovem_aprendiz" ligada em criterios_bloqueio (enviada ou mantida), a vaga sem jovem_aprendiz true retorna 400. Maiores de 18 segue em idade_minima; um critério de idade por vez: idade_minima junto de jovem_aprendiz true com a chave "jovem_aprendiz" ligada (enviados ou mantidos) retorna 400.

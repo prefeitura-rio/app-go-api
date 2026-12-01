@@ -2,6 +2,7 @@ package v1
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -20,6 +21,15 @@ import (
 	"github.com/prefeitura-rio/app-go-api/internal/middlewares"
 	"github.com/prefeitura-rio/app-go-api/internal/models"
 	"github.com/prefeitura-rio/app-go-api/internal/services"
+)
+
+const (
+	// maxImportFileSize is the largest enrollment import file accepted (10MB).
+	maxImportFileSize = int64(10 << 20)
+	// maxImportRequestSize caps the whole multipart request body: the file plus
+	// a margin for the multipart envelope (boundaries and part headers).
+	maxImportRequestSize      = maxImportFileSize + int64(1<<20)
+	importFileTooLargeMessage = "Arquivo muito grande. Tamanho máximo: 10MB"
 )
 
 type InscricaoHandler struct {
@@ -788,9 +798,22 @@ func (h *InscricaoHandler) Import(c *gin.Context) {
 		return
 	}
 
+	// Apply the size limit while reading the body, before the multipart form is
+	// materialized in memory or spilled to temporary files on disk.
+	if c.Request.ContentLength > maxImportRequestSize {
+		c.JSON(http.StatusBadRequest, gin.H{"error": importFileTooLargeMessage})
+		return
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxImportRequestSize)
+
 	// Get uploaded file
 	file, header, err := c.Request.FormFile("file")
 	if err != nil {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": importFileTooLargeMessage})
+			return
+		}
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Arquivo não fornecido ou inválido: " + err.Error()})
 		return
 	}
@@ -802,9 +825,8 @@ func (h *InscricaoHandler) Import(c *gin.Context) {
 	}()
 
 	// Validate file size (max 10MB)
-	maxSize := int64(10 << 20) // 10MB
-	if header.Size > maxSize {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Arquivo muito grande. Tamanho máximo: 10MB"})
+	if header.Size > maxImportFileSize {
+		c.JSON(http.StatusBadRequest, gin.H{"error": importFileTooLargeMessage})
 		return
 	}
 
