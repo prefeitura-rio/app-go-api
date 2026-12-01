@@ -67,6 +67,9 @@ type Candidatura struct {
 
 	// Computed field (not stored in DB) - populated from CitizenSnapshot
 	PersonalInfo *models.CitizenPersonalInfo `json:"personal_info,omitempty" gorm:"-"`
+	// Pontuacao é a nota do candidato na vaga; só vem na listagem ordenada por
+	// pontuação (ordenar=pontuacao).
+	Pontuacao *PontuacaoCandidato `json:"pontuacao,omitempty" gorm:"-"`
 
 	// Relationships
 	Vaga       *Vaga  `json:"vaga,omitempty" gorm:"foreignKey:IDVaga"`

@@ -108,6 +108,10 @@ type CandidaturaService struct {
 	citizenDataFetcher       CitizenDataFetcherForCandidaturaInterface  // pode ser nil
 	emailNotificationService services.EmailNotifier
 	origemCadastro           OrigemCadastroRegistrarInterface // pode ser nil
+
+	// Ranking de candidatos da vaga (ver SetRanking); rankingRepo nil desliga.
+	rankingRepo RankingCandidaturaRepositoryInterface
+	agora       func() time.Time
 }
 
 func NewCandidaturaService(

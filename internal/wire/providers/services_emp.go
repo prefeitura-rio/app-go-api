@@ -131,6 +131,7 @@ func ProvideEmpCandidaturaService(
 	// citizenDataFetcher is nil; citizen sync worker is started separately in the router
 	service := empServices.NewCandidaturaService(candidaturaRepo, vagaRepo, curriculoService, citizenSnapshotRepo, nil, emailNotifier)
 	service.SetOrigemCadastroRegistrar(curriculoRepo)
+	service.SetRanking(candidaturaRepo)
 	return service
 }
 

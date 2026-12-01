@@ -229,6 +229,12 @@ definitions:
         allOf:
         - $ref: '#/definitions/models.CitizenPersonalInfo'
         description: Computed field (not stored in DB) - populated from CitizenSnapshot
+      pontuacao:
+        allOf:
+        - $ref: '#/definitions/empregabilidade.PontuacaoCandidato'
+        description: |-
+          Pontuacao é a nota do candidato na vaga; só vem na listagem ordenada por
+          pontuação (ordenar=pontuacao).
       respostas_info_complementares:
         items:
           $ref: '#/definitions/empregabilidade.RespostaInfoComplementar'
@@ -304,6 +310,13 @@ definitions:
     - CriterioBloqueioPCD
     - CriterioBloqueioExperienciaCarteira
     - CriterioBloqueioJovemAprendiz
+  empregabilidade.CriterioPontuado:
+    properties:
+      criterio:
+        type: string
+      pontos:
+        type: number
+    type: object
   empregabilidade.CurriculoCompleto:
     properties:
       area_atuacao:
@@ -730,6 +743,15 @@ definitions:
       tem_curriculo:
         description: TemCurriculo é falso enquanto o cidadão não salvou nenhuma seção.
         type: boolean
+    type: object
+  empregabilidade.PontuacaoCandidato:
+    properties:
+      criterios:
+        items:
+          $ref: '#/definitions/empregabilidade.CriterioPontuado'
+        type: array
+      total:
+        type: number
     type: object
   empregabilidade.RegimeContratacao:
     properties:
@@ -4532,6 +4554,15 @@ paths:
         - nao
         in: query
         name: pcd
+        type: string
+      - description: 'Ordem da lista: recentes (default, candidatura mais nova primeiro)
+          ou pontuacao (nota do candidato na vaga, maior primeiro; exige vagaId e
+          devolve a nota com o detalhamento em pontuacao)'
+        enum:
+        - recentes
+        - pontuacao
+        in: query
+        name: ordenar
         type: string
       produces:
       - application/json
