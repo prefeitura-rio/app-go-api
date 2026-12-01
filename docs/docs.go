@@ -2681,6 +2681,16 @@ const docTemplate = `{
                         "description": "Pessoa com deficiência",
                         "name": "pcd",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "recentes",
+                            "pontuacao"
+                        ],
+                        "type": "string",
+                        "description": "Ordem da lista: recentes (default, candidatura mais nova primeiro) ou pontuacao (nota do candidato na vaga, maior primeiro; exige vagaId e devolve a nota com o detalhamento em pontuacao)",
+                        "name": "ordenar",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -14158,6 +14168,14 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "pontuacao": {
+                    "description": "Pontuacao é a nota do candidato na vaga; só vem na listagem ordenada por\npontuação (ordenar=pontuacao).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/empregabilidade.PontuacaoCandidato"
+                        }
+                    ]
+                },
                 "respostas_info_complementares": {
                     "type": "array",
                     "items": {
@@ -14269,6 +14287,17 @@ const docTemplate = `{
                 "CriterioBloqueioExperienciaCarteira",
                 "CriterioBloqueioJovemAprendiz"
             ]
+        },
+        "empregabilidade.CriterioPontuado": {
+            "type": "object",
+            "properties": {
+                "criterio": {
+                    "type": "string"
+                },
+                "pontos": {
+                    "type": "number"
+                }
+            }
         },
         "empregabilidade.CurriculoCompleto": {
             "type": "object",
@@ -14910,6 +14939,20 @@ const docTemplate = `{
                 "tem_curriculo": {
                     "description": "TemCurriculo é falso enquanto o cidadão não salvou nenhuma seção.",
                     "type": "boolean"
+                }
+            }
+        },
+        "empregabilidade.PontuacaoCandidato": {
+            "type": "object",
+            "properties": {
+                "criterios": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.CriterioPontuado"
+                    }
+                },
+                "total": {
+                    "type": "number"
                 }
             }
         },

@@ -502,3 +502,88 @@ func TestCandidatosFiltroAvancadoContract(t *testing.T) {
 		}
 	}
 }
+
+// TestRankingCandidatosRequiresAuthorization checks that the candidates of a
+// vaga ordered by score (ranking) stay closed without credentials: the score
+// details carry data from the candidate's resume.
+func TestRankingCandidatosRequiresAuthorization(t *testing.T) {
+	baseURL := getBaseURL(t)
+	client := &http.Client{Timeout: 10 * time.Second}
+
+	resp, err := client.Get(baseURL + "/api/v1/empregabilidade/candidaturas?vagaId=00000000-0000-0000-0000-000000000000&ordenar=pontuacao")
+	if err != nil {
+		t.Fatalf("Request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusUnauthorized && resp.StatusCode != http.StatusForbidden {
+		t.Errorf("Expected 401 or 403 without credentials, got %d", resp.StatusCode)
+	}
+}
+
+// TestRankingCandidatosContract checks the running API publishes the ranking
+// contract the admin uses on the candidates of a vaga: the ordenar parameter
+// (recentes or pontuacao) and the score with its details on each candidatura.
+func TestRankingCandidatosContract(t *testing.T) {
+	baseURL := getBaseURL(t)
+	client := &http.Client{Timeout: 10 * time.Second}
+
+	resp, err := client.Get(baseURL + "/docs/doc.json")
+	if err != nil {
+		t.Fatalf("Request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	var spec struct {
+		Paths map[string]map[string]struct {
+			Parameters []struct {
+				Name string   `json:"name"`
+				In   string   `json:"in"`
+				Enum []string `json:"enum"`
+			} `json:"parameters"`
+		} `json:"paths"`
+		Definitions map[string]struct {
+			Properties map[string]json.RawMessage `json:"properties"`
+		} `json:"definitions"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&spec); err != nil {
+		t.Fatalf("Failed to decode OpenAPI spec: %v", err)
+	}
+
+	operation, ok := spec.Paths["/api/v1/empregabilidade/candidaturas"]["get"]
+	if !ok {
+		t.Fatal("OpenAPI spec missing GET /api/v1/empregabilidade/candidaturas")
+	}
+	var ordenar []string
+	encontrado := false
+	for _, p := range operation.Parameters {
+		if p.In == "query" && p.Name == "ordenar" {
+			ordenar, encontrado = p.Enum, true
+		}
+	}
+	if !encontrado {
+		t.Error("GET /api/v1/empregabilidade/candidaturas missing query parameter ordenar")
+	} else if got := strings.Join(ordenar, ","); got != "recentes,pontuacao" {
+		t.Errorf("ordenar options = %q, want recentes,pontuacao", got)
+	}
+
+	for _, item := range []struct {
+		definition string
+		fields     []string
+	}{
+		{"empregabilidade.Candidatura", []string{"pontuacao"}},
+		{"empregabilidade.PontuacaoCandidato", []string{"total", "criterios"}},
+		{"empregabilidade.CriterioPontuado", []string{"criterio", "pontos"}},
+	} {
+		definition, ok := spec.Definitions[item.definition]
+		if !ok {
+			t.Errorf("OpenAPI spec missing %s", item.definition)
+			continue
+		}
+		for _, field := range item.fields {
+			if _, ok := definition.Properties[field]; !ok {
+				t.Errorf("Ranking contract missing field %s.%s", item.definition, field)
+			}
+		}
+	}
+}

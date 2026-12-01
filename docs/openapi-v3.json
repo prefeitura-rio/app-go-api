@@ -3509,6 +3509,18 @@
                 "nao"
               ]
             }
+          },
+          {
+            "description": "Ordem da lista: recentes (default, candidatura mais nova primeiro) ou pontuacao (nota do candidato na vaga, maior primeiro; exige vagaId e devolve a nota com o detalhamento em pontuacao)",
+            "name": "ordenar",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recentes",
+                "pontuacao"
+              ]
+            }
           }
         ],
         "responses": {
@@ -18453,6 +18465,14 @@
               }
             ]
           },
+          "pontuacao": {
+            "description": "Pontuacao é a nota do candidato na vaga; só vem na listagem ordenada por\npontuação (ordenar=pontuacao).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/empregabilidade.PontuacaoCandidato"
+              }
+            ]
+          },
           "respostas_info_complementares": {
             "type": "array",
             "items": {
@@ -18564,6 +18584,17 @@
           "CriterioBloqueioExperienciaCarteira",
           "CriterioBloqueioJovemAprendiz"
         ]
+      },
+      "empregabilidade.CriterioPontuado": {
+        "type": "object",
+        "properties": {
+          "criterio": {
+            "type": "string"
+          },
+          "pontos": {
+            "type": "number"
+          }
+        }
       },
       "empregabilidade.CurriculoCompleto": {
         "type": "object",
@@ -19205,6 +19236,20 @@
           "tem_curriculo": {
             "description": "TemCurriculo é falso enquanto o cidadão não salvou nenhuma seção.",
             "type": "boolean"
+          }
+        }
+      },
+      "empregabilidade.PontuacaoCandidato": {
+        "type": "object",
+        "properties": {
+          "criterios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/empregabilidade.CriterioPontuado"
+            }
+          },
+          "total": {
+            "type": "number"
           }
         }
       },

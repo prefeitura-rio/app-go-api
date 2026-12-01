@@ -95,6 +95,7 @@ func (h *CandidaturaHandler) Create(c *gin.Context) {
 // @Param        id_nivel_idioma      query  string    false  "Nível mínimo do idioma (exige id_idioma)"
 // @Param        bairro               query  string    false  "Bairro do cadastro"
 // @Param        pcd                  query  string    false  "Pessoa com deficiência"  Enums(sim, nao)
+// @Param        ordenar              query  string    false  "Ordem da lista: recentes (default, candidatura mais nova primeiro) ou pontuacao (nota do candidato na vaga, maior primeiro; exige vagaId e devolve a nota com o detalhamento em pontuacao)"  Enums(recentes, pontuacao)
 // @Success      200       {object}  map[string]interface{}
 // @Failure      400       {object}  map[string]string
 // @Failure      403       {object}  map[string]string
@@ -143,7 +144,23 @@ func (h *CandidaturaHandler) List(c *gin.Context) {
 		filter.EtapaID = &id
 	}
 
-	entities, total, err := h.service.List(c.Request.Context(), filter, page, pageSize)
+	var (
+		entities []*empregabilidade.Candidatura
+		total    int
+	)
+	switch c.Query("ordenar") {
+	case "", "recentes":
+		entities, total, err = h.service.List(c.Request.Context(), filter, page, pageSize)
+	case "pontuacao":
+		if filter.VagaID == nil {
+			response.Error(c, http.StatusBadRequest, services.MsgRankingExigeVaga)
+			return
+		}
+		entities, total, err = h.service.ListOrdenadaPorPontuacao(c.Request.Context(), filter, page, pageSize)
+	default:
+		response.Error(c, http.StatusBadRequest, "ordenar inválido: use recentes ou pontuacao")
+		return
+	}
 	if err != nil {
 		response.RespondError(c, err)
 		return

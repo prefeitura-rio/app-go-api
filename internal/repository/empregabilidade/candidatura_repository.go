@@ -116,26 +116,7 @@ func (r *CandidaturaRepository) List(ctx context.Context, filter empregabilidade
 	var total int64
 
 	applyFilters := func(db *gorm.DB) *gorm.DB {
-		if filter.CPF != "" {
-			db = db.Where("cpf = ?", filter.CPF)
-		}
-		if filter.VagaID != nil {
-			db = db.Where("id_vaga = ?", *filter.VagaID)
-		}
-		if filter.Status != "" {
-			db = db.Where("status = ?", filter.Status)
-		}
-		if filter.EtapaID != nil {
-			db = db.Where("id_etapa_atual = ?", *filter.EtapaID)
-		}
-		if filter.Search != "" {
-			searchTerm := fmt.Sprintf("%%%s%%", filter.Search)
-			db = db.Where("cpf ILIKE ? OR nome ILIKE ? OR email ILIKE ?", searchTerm, searchTerm, searchTerm)
-		}
-		if condicao, args := condicaoFiltroCandidato(filter.Candidato, cpfDigitosCandidatura); condicao != "" {
-			db = db.Where(condicao, args...)
-		}
-		return restringirAoEscopoDeOrgao(db, filter.OrgaoParceiroIDs)
+		return aplicarFiltroCandidatura(db, filter)
 	}
 
 	countDB := applyFilters(r.db.WithContext(ctx).Model(&empregabilidade.Candidatura{}))
@@ -159,6 +140,30 @@ func (r *CandidaturaRepository) List(ctx context.Context, filter empregabilidade
 	}
 
 	return entities, int(total), nil
+}
+
+// aplicarFiltroCandidatura aplica os filtros da listagem de candidaturas.
+func aplicarFiltroCandidatura(db *gorm.DB, filter empregabilidade.CandidaturaFilter) *gorm.DB {
+	if filter.CPF != "" {
+		db = db.Where("cpf = ?", filter.CPF)
+	}
+	if filter.VagaID != nil {
+		db = db.Where("id_vaga = ?", *filter.VagaID)
+	}
+	if filter.Status != "" {
+		db = db.Where("status = ?", filter.Status)
+	}
+	if filter.EtapaID != nil {
+		db = db.Where("id_etapa_atual = ?", *filter.EtapaID)
+	}
+	if filter.Search != "" {
+		searchTerm := fmt.Sprintf("%%%s%%", filter.Search)
+		db = db.Where("cpf ILIKE ? OR nome ILIKE ? OR email ILIKE ?", searchTerm, searchTerm, searchTerm)
+	}
+	if condicao, args := condicaoFiltroCandidato(filter.Candidato, cpfDigitosCandidatura); condicao != "" {
+		db = db.Where(condicao, args...)
+	}
+	return restringirAoEscopoDeOrgao(db, filter.OrgaoParceiroIDs)
 }
 
 // restringirAoEscopoDeOrgao limita às candidaturas de vagas dos órgãos parceiros
