@@ -115,6 +115,9 @@ type cenarioAssociacao struct {
 	jaParticipa map[uuid.UUID]bool
 	criador     *fakeCriador
 	snapshot    *models.CitizenSnapshot
+	// repo e completo ficam expostos para o teste conferir o que foi lido.
+	repo     *fakeBancoRepo
+	completo *fakeBancoCurriculoCompleto
 }
 
 func (c *cenarioAssociacao) service() *services.AssociacaoCandidatoService {
@@ -127,9 +130,16 @@ func (c *cenarioAssociacao) service() *services.AssociacaoCandidatoService {
 	if c.criador == nil {
 		c.criador = &fakeCriador{}
 	}
+	if c.repo == nil {
+		c.repo = &fakeBancoRepo{}
+	}
+	if c.repo.curriculo == nil {
+		c.repo.curriculo = &empregabilidade.Curriculo{CPF: bancoCPF}
+	}
+	c.completo = &fakeBancoCurriculoCompleto{curriculo: c.curriculo}
 	return services.NewAssociacaoCandidatoService(
-		&fakeBancoRepo{curriculo: &empregabilidade.Curriculo{CPF: bancoCPF}},
-		&fakeBancoCurriculoCompleto{curriculo: c.curriculo},
+		c.repo,
+		c.completo,
 		&fakeCandidaturasDoCPF{jaParticipa: c.jaParticipa},
 		c.termos,
 		&fakeVagas{vagas: c.vagas},
@@ -288,6 +298,46 @@ func TestAssociacaoCandidatoService_CurriculoForaDoMinimo(t *testing.T) {
 			assert.Empty(t, cenario.criador.criadas)
 		})
 	}
+}
+
+// O cidadão que saiu do banco de currículos no app (ou que não tem o currículo
+// mínimo, a mesma condição da listagem e da ficha) não pode ser associado: o
+// operador recebe o mesmo que para um CPF sem currículo, nada do currículo é
+// lido e nenhuma candidatura é criada.
+func TestAssociacaoCandidatoService_CurriculoForaDoBanco(t *testing.T) {
+	idVaga := uuid.New()
+	cenario := &cenarioAssociacao{
+		repo:  &fakeBancoRepo{foraDoBanco: true},
+		vagas: map[uuid.UUID]*empregabilidade.Vaga{idVaga: vagaAtiva("2600")},
+	}
+
+	resultados, err := cenario.service().Associar(context.Background(), services.AssociarParams{
+		CPF: bancoCPF, IDsVagas: []uuid.UUID{idVaga}, OperadorCPF: operadorCPF, OrgaosPermitidos: []string{"2600"},
+	})
+
+	require.NoError(t, err)
+	assert.Nil(t, resultados, "fora do banco responde como CPF sem currículo")
+	assert.Equal(t, bancoCPF, cenario.repo.gotDisponivelCPF)
+	assert.False(t, cenario.completo.called, "o currículo de quem saiu do banco não é lido")
+	assert.Empty(t, cenario.criador.criadas)
+}
+
+func TestAssociacaoCandidatoService_ErroAoVerificarBanco(t *testing.T) {
+	idVaga := uuid.New()
+	cenario := &cenarioAssociacao{
+		repo:  &fakeBancoRepo{disponivelErr: errors.New("pq: connection refused")},
+		vagas: map[uuid.UUID]*empregabilidade.Vaga{idVaga: vagaAtiva("2600")},
+	}
+
+	resultados, err := cenario.service().Associar(context.Background(), services.AssociarParams{
+		CPF: bancoCPF, IDsVagas: []uuid.UUID{idVaga}, OperadorCPF: operadorCPF,
+	})
+
+	require.Error(t, err)
+	assert.NotErrorIs(t, err, services.ErrCandidatoNaoAssociavel)
+	assert.Nil(t, resultados)
+	assert.False(t, cenario.completo.called)
+	assert.Empty(t, cenario.criador.criadas)
 }
 
 func TestAssociacaoCandidatoService_SemCurriculo(t *testing.T) {
