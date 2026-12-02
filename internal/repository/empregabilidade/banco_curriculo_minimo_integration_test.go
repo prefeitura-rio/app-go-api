@@ -66,4 +66,20 @@ func TestBancoCurriculosIntegration_SomenteCurriculoMinimo(t *testing.T) {
 	}
 	assert.ElementsMatch(t, []string{cpfCompleto, cpfDesempregadoTempo}, cpfs)
 	assert.Equal(t, int64(2), total)
+
+	// A ficha e o histórico (CurriculoDisponivelNoBanco) seguem a listagem: só
+	// quem aparece nela, e nunca quem se ocultou ou não tem currículo.
+	for cpf, esperado := range map[string]bool{
+		cpfCompleto:          true,
+		cpfDesempregadoTempo: true,
+		cpfSemTermos:         false,
+		cpfSemTempo:          false,
+		cpfSemSituacao:       false,
+		cpfOcultou:           false,
+		"99999999817":        false, // sem currículo
+	} {
+		disponivel, err := repo.CurriculoDisponivelNoBanco(ctx, cpf)
+		require.NoError(t, err, cpf)
+		assert.Equal(t, esperado, disponivel, cpf)
+	}
 }

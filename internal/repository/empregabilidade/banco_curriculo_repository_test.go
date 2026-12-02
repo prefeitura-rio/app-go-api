@@ -350,6 +350,54 @@ func TestCurriculoRepository_GetCurriculoByCPF(t *testing.T) {
 	})
 }
 
+// A ficha e o histórico só servem quem a listagem mostra: currículo disponível
+// e com o mínimo, pela mesma condição SQL da listagem com SomenteDisponiveis.
+const curriculoDisponivelSQL = `SELECT EXISTS (SELECT 1 FROM emp_curriculos c WHERE c.cpf = $1 AND c.disponivel_banco AND ` +
+	`EXISTS (SELECT 1 FROM emp_termos_uso t WHERE t.cpf = c.cpf AND t.user_consent) AND EXISTS (SELECT 1 FROM emp_curriculo_situacao_interesses si LEFT JOIN emp_situacoes_atual sa ON sa.id = si.id_situacao WHERE si.cpf = c.cpf AND si.id_situacao IS NOT NULL AND (sa.descricao IS NULL OR sa.descricao NOT IN ($2,$3) OR btrim(COALESCE(si.tempo_procurando_emprego, '')) <> '')))`
+
+func TestCurriculoRepository_CurriculoDisponivelNoBanco(t *testing.T) {
+	ctx := context.Background()
+	cpf := "11111111111"
+
+	for _, tc := range []struct {
+		name string
+		row  bool
+	}{
+		{"disponível com o mínimo", true},
+		{"fora do banco ou sem o mínimo", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db, mock, cleanup := repository.SetupMockDB(t)
+			defer cleanup()
+			repo := NewCurriculoRepository(db)
+
+			mock.ExpectQuery(regexp.QuoteMeta(curriculoDisponivelSQL)).
+				WithArgs(cpf, "Desempregado(a)", "Buscando primeiro emprego").
+				WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(tc.row))
+
+			disponivel, err := repo.CurriculoDisponivelNoBanco(ctx, cpf)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.row, disponivel)
+			assert.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
+
+	t.Run("erro", func(t *testing.T) {
+		db, mock, cleanup := repository.SetupMockDB(t)
+		defer cleanup()
+		repo := NewCurriculoRepository(db)
+
+		mock.ExpectQuery(regexp.QuoteMeta(curriculoDisponivelSQL)).WillReturnError(sql.ErrConnDone)
+
+		disponivel, err := repo.CurriculoDisponivelNoBanco(ctx, cpf)
+
+		require.Error(t, err)
+		assert.False(t, disponivel)
+		assert.Contains(t, err.Error(), "erro ao verificar currículo no banco")
+	})
+}
+
 // A data de atualização é o maior updated_at das sete seções do currículo, que o
 // formulário reescreve a cada salvamento. O CPF vai uma vez por seção.
 const ultimaAtualizacaoSQL = `SELECT MAX(atualizado) AT TIME ZONE 'America/Sao_Paulo' FROM ( ` +

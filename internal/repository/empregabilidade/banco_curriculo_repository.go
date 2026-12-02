@@ -108,6 +108,25 @@ func (r *CurriculoRepository) ListBancoCurriculos(ctx context.Context, filter em
 	return items, total, nil
 }
 
+// CurriculoDisponivelNoBanco diz se o currículo do CPF está no banco que os
+// recrutadores veem: disponível (o cidadão não se ocultou no app) e com o
+// currículo mínimo, a mesma condição da listagem com SomenteDisponiveis. A ficha
+// e o histórico de candidaturas usam a resposta para não expor quem a listagem
+// esconde. CPF sem currículo dá false.
+func (r *CurriculoRepository) CurriculoDisponivelNoBanco(ctx context.Context, cpf string) (bool, error) {
+	args := []interface{}{cpf}
+	for _, situacao := range empregabilidade.SituacoesProcurandoEmprego {
+		args = append(args, situacao)
+	}
+
+	var disponivel bool
+	query := `SELECT EXISTS (SELECT 1 FROM emp_curriculos c WHERE c.cpf = ? AND c.disponivel_banco AND ` + condicaoCurriculoMinimo + `)`
+	if err := r.db.WithContext(ctx).Raw(query, args...).Scan(&disponivel).Error; err != nil {
+		return false, fmt.Errorf("erro ao verificar currículo no banco: %w", err)
+	}
+	return disponivel, nil
+}
+
 // GetCurriculoByCPF retorna o registro raiz do currículo, ou nil se o cidadão não
 // tem currículo.
 func (r *CurriculoRepository) GetCurriculoByCPF(ctx context.Context, cpf string) (*empregabilidade.Curriculo, error) {
