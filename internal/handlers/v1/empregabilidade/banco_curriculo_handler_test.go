@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	handlers "github.com/prefeitura-rio/app-go-api/internal/handlers/v1/empregabilidade"
 	empmodels "github.com/prefeitura-rio/app-go-api/internal/models/empregabilidade"
+	services "github.com/prefeitura-rio/app-go-api/internal/services/empregabilidade"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -242,4 +243,15 @@ func TestBancoCurriculoHandler_ListCandidaturas_Erro(t *testing.T) {
 
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 	assert.NotContains(t, w.Body.String(), "pq:")
+}
+
+// Quem saiu do banco (ou não tem o currículo mínimo) recebe a mesma resposta da
+// ficha: 404, sem dizer se o CPF tem currículo nem por que está fora.
+func TestBancoCurriculoHandler_ListCandidaturas_ForaDoBanco(t *testing.T) {
+	svc := &fakeBancoCurriculoService{historicoErr: services.ErrCurriculoForaDoBanco}
+
+	w := doBancoGet(newBancoCurriculoRouter(svc), "/banco-curriculos/11111111111/candidaturas")
+
+	assert.Equal(t, http.StatusNotFound, w.Code)
+	assert.JSONEq(t, `{"error":"Currículo não encontrado"}`, w.Body.String())
 }

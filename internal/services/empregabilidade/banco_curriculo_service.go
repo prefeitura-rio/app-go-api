@@ -2,6 +2,7 @@ package empregabilidade
 
 import (
 	"context"
+	"errors"
 	"log"
 	"strings"
 	"time"
@@ -31,6 +32,11 @@ func indexarPorMinusculas(opcoes ...string) map[string]string {
 	}
 	return m
 }
+
+// ErrCurriculoForaDoBanco indica que o CPF não está no banco que os recrutadores
+// veem: não tem currículo, se ocultou do banco no app ou não tem o currículo
+// mínimo. Para quem consulta, é o mesmo que não encontrado.
+var ErrCurriculoForaDoBanco = errors.New("currículo fora do banco de currículos")
 
 // BancoCurriculoService serve o banco de currículos do backoffice: a listagem
 // dos currículos da base e a ficha de cada um.
@@ -66,8 +72,17 @@ func (s *BancoCurriculoService) List(ctx context.Context, filter empregabilidade
 }
 
 // ListCandidaturas retorna o histórico de candidaturas do cidadão. O status da
-// vaga já sai considerando a data limite, como na listagem de vagas.
+// vaga já sai considerando a data limite, como na listagem de vagas. Retorna
+// ErrCurriculoForaDoBanco para quem a listagem não mostra.
 func (s *BancoCurriculoService) ListCandidaturas(ctx context.Context, cpf string, filter empregabilidade.BancoCurriculoCandidaturaFilter, page, pageSize int) ([]*empregabilidade.BancoCurriculoCandidatura, int64, error) {
+	disponivel, err := s.repo.CurriculoDisponivelNoBanco(ctx, cpf)
+	if err != nil {
+		return nil, 0, err
+	}
+	if !disponivel {
+		return nil, 0, ErrCurriculoForaDoBanco
+	}
+
 	candidaturas, total, err := s.repo.ListCandidaturasByCPF(ctx, cpf, filter, page, pageSize)
 	if err != nil {
 		return nil, 0, err
@@ -89,8 +104,18 @@ func (s *BancoCurriculoService) ListCandidaturas(ctx context.Context, cpf string
 	return historico, total, nil
 }
 
-// GetDetalhe retorna a ficha do currículo, ou nil se o CPF não tem currículo.
+// GetDetalhe retorna a ficha do currículo, ou nil se o CPF não está no banco
+// que a listagem mostra (sem currículo, oculto pelo cidadão no app ou sem o
+// currículo mínimo). Nesse caso nada do currículo nem do cadastro é lido.
 func (s *BancoCurriculoService) GetDetalhe(ctx context.Context, cpf string) (*empregabilidade.BancoCurriculoDetalhe, error) {
+	disponivel, err := s.repo.CurriculoDisponivelNoBanco(ctx, cpf)
+	if err != nil {
+		return nil, err
+	}
+	if !disponivel {
+		return nil, nil
+	}
+
 	raiz, err := s.repo.GetCurriculoByCPF(ctx, cpf)
 	if err != nil {
 		return nil, err

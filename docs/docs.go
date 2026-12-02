@@ -2188,7 +2188,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/banco-curriculos/{cpf}": {
             "get": {
-                "description": "Retorna a ficha de um currículo: dados pessoais do cadastro do cidadão e o currículo completo. Exige admin ou role go:curriculos:admin / go:curriculos:editor.",
+                "description": "Retorna a ficha de um currículo: dados pessoais do cadastro do cidadão e o currículo completo. Só para quem aparece na listagem (disponível no banco e com o currículo mínimo); os demais CPFs recebem 404. Exige admin ou role go:curriculos:admin / go:curriculos:editor.",
                 "produces": [
                     "application/json"
                 ],
@@ -2336,7 +2336,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/banco-curriculos/{cpf}/candidaturas": {
             "get": {
-                "description": "Lista as vagas a que o cidadão se candidatou ou foi associado, da candidatura mais recente para a mais antiga. O status da vaga considera a data limite. Exige admin ou role go:curriculos:admin / go:curriculos:editor.",
+                "description": "Lista as vagas a que o cidadão se candidatou ou foi associado, da candidatura mais recente para a mais antiga. O status da vaga considera a data limite. Só para quem aparece na listagem (disponível no banco e com o currículo mínimo); os demais CPFs recebem 404. Exige admin ou role go:curriculos:admin / go:curriculos:editor.",
                 "produces": [
                     "application/json"
                 ],
@@ -2389,6 +2389,15 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {

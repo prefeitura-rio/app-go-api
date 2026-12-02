@@ -31,6 +31,20 @@ type fakeBancoRepo struct {
 	candidaturasErr   error
 	gotHistoricoCPF   string
 	gotHistorico      empregabilidade.BancoCurriculoCandidaturaFilter
+
+	// foraDoBanco simula o cidadão que se ocultou do banco ou não tem o
+	// currículo mínimo; o zero vale como disponível.
+	foraDoBanco      bool
+	disponivelErr    error
+	gotDisponivelCPF string
+}
+
+func (f *fakeBancoRepo) CurriculoDisponivelNoBanco(_ context.Context, cpf string) (bool, error) {
+	f.gotDisponivelCPF = cpf
+	if f.disponivelErr != nil {
+		return false, f.disponivelErr
+	}
+	return !f.foraDoBanco, nil
 }
 
 func (f *fakeBancoRepo) ListBancoCurriculos(_ context.Context, filter empregabilidade.BancoCurriculoFilter, page, pageSize int) ([]*empregabilidade.BancoCurriculoItem, int64, error) {
@@ -163,6 +177,41 @@ func TestBancoCurriculoService_GetDetalhe_NaoEncontrado(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, detalhe)
 	assert.False(t, completo.called, "não deve carregar o currículo de quem não está no banco")
+}
+
+// Quem se ocultou do banco no app (ou não tem o currículo mínimo) fica fora da
+// ficha como fica fora da listagem: nenhum dado do currículo nem do cadastro é
+// lido, e a resposta é a mesma de um CPF sem currículo.
+func TestBancoCurriculoService_GetDetalhe_ForaDoBanco(t *testing.T) {
+	repo := &fakeBancoRepo{
+		curriculo:   &empregabilidade.Curriculo{CPF: bancoCPF, CreatedAt: bancoInclusao},
+		foraDoBanco: true,
+	}
+	completo := &fakeBancoCurriculoCompleto{curriculo: &empregabilidade.CurriculoCompleto{}}
+	fetcher := &fakeBancoFetcher{}
+	svc := services.NewBancoCurriculoService(repo, completo, &fakeBancoSnapshotRepo{snapshot: &models.CitizenSnapshot{Nome: "Ana"}})
+	svc.SetCitizenDataFetcher(fetcher)
+
+	detalhe, err := svc.GetDetalhe(context.Background(), bancoCPF)
+
+	require.NoError(t, err)
+	assert.Nil(t, detalhe)
+	assert.Equal(t, bancoCPF, repo.gotDisponivelCPF)
+	assert.False(t, completo.called, "não deve carregar o currículo de quem saiu do banco")
+	assert.Empty(t, repo.gotCPFAtualizacao, "não deve ler a última atualização de quem saiu do banco")
+	assert.Zero(t, fetcher.calls, "não deve sincronizar o cadastro de quem saiu do banco")
+}
+
+func TestBancoCurriculoService_GetDetalhe_DisponivelNoBancoMontaFicha(t *testing.T) {
+	repo := &fakeBancoRepo{}
+	svc := newBancoServiceComRepo(repo, nil)
+
+	detalhe, err := svc.GetDetalhe(context.Background(), bancoCPF)
+
+	require.NoError(t, err)
+	require.NotNil(t, detalhe)
+	assert.Equal(t, bancoCPF, repo.gotDisponivelCPF)
+	assert.Equal(t, bancoCPF, detalhe.CPF)
 }
 
 func TestBancoCurriculoService_GetDetalhe_MontaFicha(t *testing.T) {
@@ -452,6 +501,21 @@ func TestBancoCurriculoService_GetDetalhe_Erros(t *testing.T) {
 		assert.Nil(t, d)
 	})
 
+	t.Run("ao verificar se está no banco", func(t *testing.T) {
+		completo := &fakeBancoCurriculoCompleto{}
+		svc := services.NewBancoCurriculoService(
+			&fakeBancoRepo{curriculo: &empregabilidade.Curriculo{CPF: bancoCPF}, disponivelErr: errors.New("db")},
+			completo,
+			&fakeBancoSnapshotRepo{},
+		)
+
+		d, err := svc.GetDetalhe(context.Background(), bancoCPF)
+
+		require.Error(t, err)
+		assert.Nil(t, d)
+		assert.False(t, completo.called)
+	})
+
 	t.Run("ao carregar o currículo completo", func(t *testing.T) {
 		svc := services.NewBancoCurriculoService(
 			&fakeBancoRepo{curriculo: &empregabilidade.Curriculo{CPF: bancoCPF}},
@@ -522,4 +586,35 @@ func TestBancoCurriculoService_ListCandidaturas_Erro(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Nil(t, historico)
+}
+
+// O histórico de candidaturas segue a ficha: de quem está fora do banco não sai
+// nada, nem a contagem.
+func TestBancoCurriculoService_ListCandidaturas_ForaDoBanco(t *testing.T) {
+	repo := &fakeBancoRepo{
+		foraDoBanco:       true,
+		candidaturas:      []*empregabilidade.Candidatura{{Status: empregabilidade.StatusCandidaturaEnviada}},
+		candidaturasTotal: 1,
+	}
+	svc := services.NewBancoCurriculoService(repo, &fakeBancoCurriculoCompleto{}, &fakeBancoSnapshotRepo{})
+
+	historico, total, err := svc.ListCandidaturas(context.Background(), bancoCPF, empregabilidade.BancoCurriculoCandidaturaFilter{}, 1, 10)
+
+	require.ErrorIs(t, err, services.ErrCurriculoForaDoBanco)
+	assert.Nil(t, historico)
+	assert.Zero(t, total)
+	assert.Equal(t, bancoCPF, repo.gotDisponivelCPF)
+	assert.Empty(t, repo.gotHistoricoCPF, "não deve ler as candidaturas de quem saiu do banco")
+}
+
+func TestBancoCurriculoService_ListCandidaturas_ErroAoVerificarBanco(t *testing.T) {
+	repo := &fakeBancoRepo{disponivelErr: errors.New("db")}
+	svc := services.NewBancoCurriculoService(repo, &fakeBancoCurriculoCompleto{}, &fakeBancoSnapshotRepo{})
+
+	historico, _, err := svc.ListCandidaturas(context.Background(), bancoCPF, empregabilidade.BancoCurriculoCandidaturaFilter{}, 1, 10)
+
+	require.Error(t, err)
+	assert.NotErrorIs(t, err, services.ErrCurriculoForaDoBanco)
+	assert.Nil(t, historico)
+	assert.Empty(t, repo.gotHistoricoCPF)
 }

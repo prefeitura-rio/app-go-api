@@ -2,6 +2,7 @@ package empregabilidade
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/prefeitura-rio/app-go-api/internal/models/empregabilidade"
+	services "github.com/prefeitura-rio/app-go-api/internal/services/empregabilidade"
 )
 
 // BancoCurriculoServiceInterface é o que o handler usa do BancoCurriculoService.
@@ -80,7 +82,7 @@ func (h *BancoCurriculoHandler) List(c *gin.Context) {
 }
 
 // @Summary      Detalhar currículo do banco
-// @Description  Retorna a ficha de um currículo: dados pessoais do cadastro do cidadão e o currículo completo. Exige admin ou role go:curriculos:admin / go:curriculos:editor.
+// @Description  Retorna a ficha de um currículo: dados pessoais do cadastro do cidadão e o currículo completo. Só para quem aparece na listagem (disponível no banco e com o currículo mínimo); os demais CPFs recebem 404. Exige admin ou role go:curriculos:admin / go:curriculos:editor.
 // @Tags         empregabilidade-banco-curriculos
 // @Produce      json
 // @Param        cpf   path      string  true  "CPF do cidadão, com ou sem máscara"
@@ -112,7 +114,7 @@ func (h *BancoCurriculoHandler) GetByCPF(c *gin.Context) {
 }
 
 // @Summary      Histórico de candidaturas do currículo
-// @Description  Lista as vagas a que o cidadão se candidatou ou foi associado, da candidatura mais recente para a mais antiga. O status da vaga considera a data limite. Exige admin ou role go:curriculos:admin / go:curriculos:editor.
+// @Description  Lista as vagas a que o cidadão se candidatou ou foi associado, da candidatura mais recente para a mais antiga. O status da vaga considera a data limite. Só para quem aparece na listagem (disponível no banco e com o currículo mínimo); os demais CPFs recebem 404. Exige admin ou role go:curriculos:admin / go:curriculos:editor.
 // @Tags         empregabilidade-banco-curriculos
 // @Produce      json
 // @Param        cpf       path      string  true   "CPF do cidadão, com ou sem máscara"
@@ -122,6 +124,7 @@ func (h *BancoCurriculoHandler) GetByCPF(c *gin.Context) {
 // @Success      200       {object}  empregabilidade.BancoCurriculoCandidaturaListResponse
 // @Failure      400       {object}  map[string]string
 // @Failure      403       {object}  map[string]string
+// @Failure      404       {object}  map[string]string
 // @Failure      500       {object}  map[string]string
 // @Router       /api/v1/empregabilidade/banco-curriculos/{cpf}/candidaturas [get]
 func (h *BancoCurriculoHandler) ListCandidaturas(c *gin.Context) {
@@ -142,6 +145,10 @@ func (h *BancoCurriculoHandler) ListCandidaturas(c *gin.Context) {
 
 	filter := empregabilidade.BancoCurriculoCandidaturaFilter{Search: c.Query("search")}
 	items, total, err := h.service.ListCandidaturas(c.Request.Context(), cpf, filter, page, pageSize)
+	if errors.Is(err, services.ErrCurriculoForaDoBanco) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Currículo não encontrado"})
+		return
+	}
 	if err != nil {
 		log.Printf("[BancoCurriculoHandler] ListCandidaturas failed: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao listar candidaturas"})
