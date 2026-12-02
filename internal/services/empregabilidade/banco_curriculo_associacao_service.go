@@ -64,10 +64,11 @@ type NivelIdiomaListerInterface interface {
 const tamanhoTabelaApoio = 1000
 
 // AssociacaoCandidatoService associa um candidato do banco de currículos a
-// vagas. Valem as mesmas regras da candidatura feita pelo app: currículo
-// mínimo, termos aceitos, vaga recebendo candidaturas e requisitos da vaga. As
-// perguntas complementares da vaga não são respondidas: a secretaria confere
-// esses critérios conversando com o candidato. O candidato não recebe o e-mail
+// vagas. Só entra quem está no banco (não se ocultou no app). Valem as mesmas
+// regras da candidatura feita pelo app: currículo mínimo, termos aceitos, vaga
+// recebendo candidaturas e requisitos da vaga. As perguntas complementares da
+// vaga não são respondidas: a secretaria confere esses critérios conversando
+// com o candidato. O candidato não recebe o e-mail
 // de "candidatura enviada"; a vaga aparece em "Minhas candidaturas" no app.
 type AssociacaoCandidatoService struct {
 	curriculos         BancoCurriculoRepositoryInterface
@@ -128,9 +129,20 @@ type AssociarParams struct {
 }
 
 // Associar tenta associar o candidato a cada vaga e devolve o resultado de
-// cada uma, na ordem pedida. Retorna (nil, nil) quando o CPF não tem currículo
-// e CandidatoNaoAssociavelError quando falta o currículo mínimo.
+// cada uma, na ordem pedida. Retorna (nil, nil) quando o CPF não está no banco
+// que a listagem e a ficha mostram (sem currículo, oculto pelo cidadão no app
+// ou sem o currículo mínimo): nesse caso nada do currículo nem do cadastro é
+// lido e nenhuma candidatura é criada. Retorna CandidatoNaoAssociavelError
+// quando falta o currículo mínimo.
 func (s *AssociacaoCandidatoService) Associar(ctx context.Context, params AssociarParams) ([]*empregabilidade.AssociacaoVaga, error) {
+	disponivel, err := s.curriculos.CurriculoDisponivelNoBanco(ctx, params.CPF)
+	if err != nil {
+		return nil, err
+	}
+	if !disponivel {
+		return nil, nil
+	}
+
 	raiz, err := s.curriculos.GetCurriculoByCPF(ctx, params.CPF)
 	if err != nil {
 		return nil, err

@@ -2253,7 +2253,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/banco-curriculos/{cpf}/associacoes": {
             "post": {
-                "description": "Associa o candidato do banco de currículos a uma ou mais vagas, criando a candidatura em cada uma. Valem as regras da candidatura do app: currículo mínimo e termos aceitos (422 quando faltam), vaga recebendo candidaturas e requisitos da vaga. O resultado vem por vaga. Exige acesso ao banco de currículos (admin ou go:curriculos:*) e, fora os admins totais, go:empregabilidade:admin ou editor de empregabilidade; editores só associam a vagas da própria secretaria. O candidato não recebe o e-mail de candidatura enviada.",
+                "description": "Associa o candidato do banco de currículos a uma ou mais vagas, criando a candidatura em cada uma. Só para quem aparece na listagem (disponível no banco e com o currículo mínimo); os demais CPFs recebem 404, sem criar candidatura. Valem as regras da candidatura do app: currículo mínimo e termos aceitos (422 quando faltam), vaga recebendo candidaturas e requisitos da vaga. O resultado vem por vaga. Exige acesso ao banco de currículos (admin ou go:curriculos:*) e, fora os admins totais, go:empregabilidade:admin ou editor de empregabilidade; editores só associam a vagas da própria secretaria. O candidato não recebe o e-mail de candidatura enviada.",
                 "consumes": [
                     "application/json"
                 ],
