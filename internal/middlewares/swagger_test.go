@@ -2,6 +2,7 @@ package middlewares
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -183,4 +184,53 @@ func TestDynamicSwaggerHandler_ConcurrentRequests(t *testing.T) {
 	}
 
 	assert.Equal(t, originalHost, docs.SwaggerInfo.Host)
+}
+
+// URLs que o ginSwagger também trata como doc.json (casamento por regex na RequestURI).
+// Nenhuma delas pode cair no swag.ReadDoc do docs.SwaggerInfo global, que escreve em Description.
+func TestDynamicSwaggerHandler_ConcurrentNonCanonicalDocJSONURLs(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	originalHost := docs.SwaggerInfo.Host
+	originalDescription := docs.SwaggerInfo.Description
+
+	router := gin.New()
+	router.GET("/swagger/*any", DynamicSwaggerHandler())
+
+	const perPath = 10
+	paths := []string{
+		"/swagger/doc.json",
+		"/swagger/doc.json/",
+		"/swagger/doc.json?x=1",
+		"/swagger/index.html?doc.json",
+		"/swagger/xdoc.json",
+	}
+
+	var wg sync.WaitGroup
+	for i, path := range paths {
+		for j := 0; j < perPath; j++ {
+			wg.Add(1)
+			go func(p, h string) {
+				defer wg.Done()
+				req := httptest.NewRequest(http.MethodGet, p, nil)
+				req.Host = h
+				w := httptest.NewRecorder()
+				router.ServeHTTP(w, req)
+
+				if !assert.Equal(t, http.StatusOK, w.Code, p) {
+					return
+				}
+				var doc struct {
+					Host string `json:"host"`
+				}
+				if assert.NoError(t, json.Unmarshal(w.Body.Bytes(), &doc), p) {
+					assert.Equal(t, h, doc.Host, p)
+				}
+			}(path, fmt.Sprintf("host%d.example.com", i))
+		}
+	}
+	wg.Wait()
+
+	assert.Equal(t, originalHost, docs.SwaggerInfo.Host)
+	assert.Equal(t, originalDescription, docs.SwaggerInfo.Description)
 }
