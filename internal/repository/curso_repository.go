@@ -233,10 +233,18 @@ func applyStatusINFilter(db *gorm.DB, statuses []string) *gorm.DB {
 				"(status = 'published' AND enrollment_start_date IS NOT NULL AND enrollment_start_date > NOW())")
 		case "in_progress":
 			clauses = append(clauses,
-				"(status = 'published' AND enrollment_end_date IS NOT NULL AND enrollment_end_date < NOW())")
+				"(status = 'published'"+derivedAfterEnrollmentWindowSQL+
+					" AND ((modalidade = 'LIVRE_FORMACAO_ONLINE'"+
+					" AND enrollment_end_date IS NOT NULL AND enrollment_end_date < NOW())"+
+					" OR (modalidade IS DISTINCT FROM 'LIVRE_FORMACAO_ONLINE'"+
+					" AND "+classScheduleExistsSQL("class_start_date <= NOW()")+
+					" AND "+classScheduleExistsSQL("class_end_date >= NOW()")+")))")
 		case "finished":
 			clauses = append(clauses,
-				"(status = 'published' AND enrollment_end_date IS NOT NULL AND enrollment_end_date < NOW())")
+				"(status = 'published'"+derivedAfterEnrollmentWindowSQL+
+					" AND modalidade IS DISTINCT FROM 'LIVRE_FORMACAO_ONLINE'"+
+					" AND "+classScheduleExistsSQL("")+
+					" AND NOT "+classScheduleExistsSQL("class_end_date >= NOW()")+")")
 		default:
 			clauses = append(clauses, "(status = ?)")
 			params = append(params, s)
@@ -244,6 +252,31 @@ func applyStatusINFilter(db *gorm.DB, statuses []string) *gorm.DB {
 	}
 
 	return db.Where("("+strings.Join(clauses, " OR ")+")", params...)
+}
+
+// derivedAfterEnrollmentWindowSQL keeps the derived statuses evaluated after the
+// enrollment window, in the same order as Curso.DeriveStatus: a course that is
+// scheduled or accepting enrollments is never in_progress nor finished.
+const derivedAfterEnrollmentWindowSQL = " AND (enrollment_start_date IS NULL OR enrollment_start_date <= NOW())" +
+	" AND NOT (enrollment_start_date IS NOT NULL AND enrollment_end_date IS NOT NULL" +
+	" AND enrollment_start_date <= NOW() AND enrollment_end_date >= NOW())"
+
+// classScheduleExistsSQL reports whether the course has a turma (in-person or remote)
+// whose schedule satisfies columnCondition; an empty condition matches any turma.
+// Remote schedules count only with both class dates, like collectClassDateRange.
+func classScheduleExistsSQL(columnCondition string) string {
+	locationCondition, remoteCondition := "", ""
+	if columnCondition != "" {
+		locationCondition = " AND cs." + columnCondition
+		remoteCondition = " AND rs." + columnCondition
+	}
+	return "(EXISTS (SELECT 1 FROM location_classes lc" +
+		" JOIN course_schedules cs ON cs.location_id = lc.id" +
+		" WHERE lc.curso_id = cursos.id" + locationCondition + ")" +
+		" OR EXISTS (SELECT 1 FROM remote_classes rc" +
+		" JOIN remote_schedules rs ON rs.remote_class_id = rc.id" +
+		" WHERE rc.curso_id = cursos.id" +
+		" AND rs.class_start_date IS NOT NULL AND rs.class_end_date IS NOT NULL" + remoteCondition + "))"
 }
 
 // Métodos auxiliares para manipulação dos relacionamentos
