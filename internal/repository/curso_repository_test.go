@@ -205,6 +205,75 @@ func TestCursoRepository_applyFilters_DefaultBehavior(t *testing.T) {
 	}
 }
 
+func statusINSQL(t *testing.T, statuses ...string) string {
+	t.Helper()
+	db, _, cleanup := SetupMockDB(t)
+	defer cleanup()
+
+	repo := NewCursoRepository(db)
+	query := repo.applyFilters(db.Model(&models.Curso{}), map[string]interface{}{"status IN": statuses})
+	return query.ToSQL(func(tx *gorm.DB) *gorm.DB {
+		return tx.Find(&[]models.Curso{})
+	})
+}
+
+// DEV-961: in_progress and finished used the same SQL (enrollment_end_date < NOW()),
+// so both filters returned the same list. They must mirror Curso.DeriveStatus:
+// in_progress = now inside [min class_start_date, max class_end_date] (or LFO after
+// enrollment end), finished = now after max class_end_date.
+func TestCursoRepository_applyFilters_StatusIN_InProgressAndFinishedAreDistinct(t *testing.T) {
+	inProgress := statusINSQL(t, "in_progress")
+	finished := statusINSQL(t, "finished")
+
+	assert.NotEqual(t, inProgress, finished, "in_progress and finished must generate different conditions")
+
+	for name, sql := range map[string]string{"in_progress": inProgress, "finished": finished} {
+		assert.Contains(t, sql, "status = 'published'", name)
+		assert.Contains(t, sql, "(enrollment_start_date IS NULL OR enrollment_start_date <= NOW())",
+			"%s must exclude scheduled courses", name)
+		assert.Contains(t, sql,
+			"NOT (enrollment_start_date IS NOT NULL AND enrollment_end_date IS NOT NULL AND enrollment_start_date <= NOW() AND enrollment_end_date >= NOW())",
+			"%s must exclude courses accepting enrollments", name)
+		assert.Contains(t, sql, "JOIN course_schedules cs ON cs.location_id = lc.id", "%s must look at in-person turmas", name)
+		assert.Contains(t, sql, "JOIN remote_schedules rs ON rs.remote_class_id = rc.id", "%s must look at remote turmas", name)
+		assert.Contains(t, sql, "rs.class_start_date IS NOT NULL AND rs.class_end_date IS NOT NULL",
+			"%s must ignore remote turmas without both class dates, like DeriveStatus", name)
+	}
+}
+
+func TestCursoRepository_applyFilters_StatusIN_InProgress(t *testing.T) {
+	sql := statusINSQL(t, "in_progress")
+
+	assert.Contains(t, sql,
+		"(modalidade = 'LIVRE_FORMACAO_ONLINE' AND enrollment_end_date IS NOT NULL AND enrollment_end_date < NOW())")
+	assert.Contains(t, sql, "modalidade IS DISTINCT FROM 'LIVRE_FORMACAO_ONLINE'")
+	assert.Contains(t, sql, "cs.class_start_date <= NOW()")
+	assert.Contains(t, sql, "rs.class_start_date <= NOW()")
+	assert.Contains(t, sql, "cs.class_end_date >= NOW()")
+	assert.Contains(t, sql, "rs.class_end_date >= NOW()")
+	assert.NotContains(t, sql, "NOT (EXISTS", "in_progress requires an ongoing turma, it never negates it")
+}
+
+func TestCursoRepository_applyFilters_StatusIN_Finished(t *testing.T) {
+	sql := statusINSQL(t, "finished")
+
+	assert.Contains(t, sql, "modalidade IS DISTINCT FROM 'LIVRE_FORMACAO_ONLINE'")
+	assert.NotContains(t, sql, "modalidade = 'LIVRE_FORMACAO_ONLINE'")
+	assert.Contains(t, sql, "NOT (EXISTS (SELECT 1 FROM location_classes lc")
+	assert.Contains(t, sql, "cs.class_end_date >= NOW()")
+	assert.Contains(t, sql, "rs.class_end_date >= NOW()")
+	assert.NotContains(t, sql, "class_start_date <= NOW()", "finished depends only on the last class end date")
+}
+
+func TestCursoRepository_applyFilters_StatusIN_CombinesWithOR(t *testing.T) {
+	sql := statusINSQL(t, "in_progress", "finished", "closed")
+
+	assert.Contains(t, sql, "modalidade = 'LIVRE_FORMACAO_ONLINE'", "in_progress clause present")
+	assert.Contains(t, sql, "NOT (EXISTS (SELECT 1 FROM location_classes lc", "finished clause present")
+	assert.Contains(t, sql, "(status = 'closed')", "stored statuses keep the exact match")
+	assert.Equal(t, 2, strings.Count(sql, ") OR (status = "), "the three clauses are OR-ed")
+}
+
 func TestCursoRepository_ValidateForEnrollment_AutoApproveLogic(t *testing.T) {
 	// Test the autoApprove logic without DB - it's a pure function
 	tests := []struct {
