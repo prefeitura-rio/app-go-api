@@ -702,7 +702,7 @@ func (h *VagaHandler) PublicList(c *gin.Context) {
 }
 
 // @Summary      Buscar vaga pública por slug
-// @Description  Retorna uma vaga publicada pelo slug (apenas se estiver ativa). Slug no formato "{titulo-slugificado}-{12-chars-hex-do-uuid}". Se o slug for histórico (título mudou), retorna 301 redirect para o slug atual.
+// @Description  Retorna uma vaga publicada pelo slug (publicado_ativo, publicado_expirado, vaga_congelada, vaga_descontinuada). Slug no formato "{titulo-slugificado}-{12-chars-hex-do-uuid}". Se o slug for histórico (título mudou), retorna 301 redirect para o slug atual.
 // @Tags         empregabilidade-vagas-public
 // @Produce      json
 // @Param        slug  path      string  true  "Slug da vaga (ex: analista-financeiro-jr-b06235c80d2a)"
