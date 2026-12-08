@@ -23,7 +23,7 @@ func NewCandidaturaHandler(service *services.CandidaturaService) *CandidaturaHan
 }
 
 // @Summary      Criar candidatura
-// @Description  Cria uma nova candidatura para uma vaga
+// @Description  Cria uma nova candidatura para uma vaga. Na resposta, vaga.orgao_parceiro completo, com o diagnóstico da sincronização com a RMI, só para os perfis de gestão (admin ou go:empregabilidade:*); o cidadão recebe só id, orgao_id, cd_ua, name e sigla do órgão.
 // @Tags         empregabilidade-candidaturas
 // @Accept       json
 // @Produce      json
@@ -72,6 +72,10 @@ func (h *CandidaturaHandler) Create(c *gin.Context) {
 	}
 
 	entity.ID = id
+	if !veDiagnosticoDoOrgao(c) {
+		c.JSON(http.StatusCreated, empregabilidade.NewCandidaturaCidadao(&entity))
+		return
+	}
 	c.JSON(http.StatusCreated, entity)
 }
 

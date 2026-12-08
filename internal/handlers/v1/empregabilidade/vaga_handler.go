@@ -23,6 +23,15 @@ func containsString(slice []string, item string) bool {
 	return false
 }
 
+// veDiagnosticoDoOrgao diz se o usuário é perfil de gestão (admin total ou
+// go:empregabilidade:*). Só a gestão vê o snapshot completo do órgão parceiro,
+// com o diagnóstico da sincronização com a RMI; quem mais alcança as rotas
+// autenticadas (o cidadão, e todos com RBAC_ENABLED=false) recebe só a
+// identificação do órgão (DEV-992).
+func veDiagnosticoDoOrgao(c *gin.Context) bool {
+	return middlewares.IsAdmin(c) || middlewares.IsEmpregabilidadeRole(c)
+}
+
 func parseCSVParam(param string) []string {
 	if param == "" {
 		return nil
@@ -89,7 +98,7 @@ func (h *VagaHandler) Create(c *gin.Context) {
 }
 
 // @Summary      Listar vagas
-// @Description  Retorna lista paginada de vagas com filtros opcionais
+// @Description  Retorna lista paginada de vagas com filtros opcionais. orgao_parceiro completo, com o diagnóstico da sincronização com a RMI (sync_status, sync_error, last_synced_at, metadata), só para os perfis de gestão (admin ou go:empregabilidade:*); os demais recebem só id, orgao_id, cd_ua, name e sigla, como nas rotas públicas.
 // @Tags         empregabilidade-vagas
 // @Produce      json
 // @Param        page                    query     int     false  "Número da página (default: 1)"
@@ -168,8 +177,13 @@ func (h *VagaHandler) List(c *gin.Context) {
 		return
 	}
 
+	var data any = entities
+	if !veDiagnosticoDoOrgao(c) {
+		data = empregabilidade.NewVagasPublicas(entities)
+	}
+
 	c.JSON(http.StatusOK, gin.H{
-		"data": entities,
+		"data": data,
 		"meta": gin.H{
 			"page":      page,
 			"page_size": pageSize,
@@ -180,6 +194,7 @@ func (h *VagaHandler) List(c *gin.Context) {
 
 // @Summary      Buscar vaga
 // @Description  Retorna uma vaga pelo ID, com as habilidades e competências cadastradas: areas_atuacao (cada área com id_area_atuacao, nome, conhecimento_ids e conhecimentos), comportamento_atitudes_ids e comportamentos_atitudes. Vaga sem registro devolve listas vazias. As rotas públicas não trazem esses campos.
+// @Description  orgao_parceiro completo, com o diagnóstico da sincronização com a RMI (sync_status, sync_error, last_synced_at, metadata), só para os perfis de gestão (admin ou go:empregabilidade:*); os demais recebem só id, orgao_id, cd_ua, name e sigla, como nas rotas públicas.
 // @Tags         empregabilidade-vagas
 // @Produce      json
 // @Param        id   path      string  true  "ID da vaga"
@@ -207,6 +222,10 @@ func (h *VagaHandler) GetByID(c *gin.Context) {
 		return
 	}
 
+	if !veDiagnosticoDoOrgao(c) {
+		c.JSON(http.StatusOK, empregabilidade.NewVagaPublica(entity))
+		return
+	}
 	c.JSON(http.StatusOK, entity)
 }
 

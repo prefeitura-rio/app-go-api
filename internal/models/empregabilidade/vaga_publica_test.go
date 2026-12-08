@@ -78,3 +78,43 @@ func TestVagaPublica_JSON_OrgaoParceiroSemDiagnostico(t *testing.T) {
 	require.NotNil(t, vaga.OrgaoParceiro.SyncError, "a vaga de origem não muda")
 	assert.Equal(t, models.SyncStatusFailed, vaga.OrgaoParceiro.SyncStatus)
 }
+
+func TestNewCandidaturaCidadao_SemCandidatura_RetornaNil(t *testing.T) {
+	assert.Nil(t, empregabilidade.NewCandidaturaCidadao(nil))
+}
+
+// O JSON da candidatura do cidadão troca a vaga pela vaga pública e não altera
+// a candidatura de origem; sem vaga, a chave sai da resposta.
+func TestCandidaturaCidadao_JSON_VagaSemDiagnosticoDoOrgao(t *testing.T) {
+	erro := "RMI API returned status 403"
+	candidatura := &empregabilidade.Candidatura{
+		CPF: "12345678900",
+		Vaga: &empregabilidade.Vaga{
+			Titulo: "Vaga",
+			OrgaoParceiro: &models.OrgaoSnapshot{
+				ID:         14,
+				OrgaoID:    "1100",
+				SyncStatus: models.SyncStatusFailed,
+				SyncError:  &erro,
+			},
+		},
+	}
+
+	raw, err := json.Marshal(empregabilidade.NewCandidaturaCidadao(candidatura))
+	require.NoError(t, err)
+	var body map[string]any
+	require.NoError(t, json.Unmarshal(raw, &body))
+	assert.Equal(t, "12345678900", body["cpf"])
+	vaga, ok := body["vaga"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "Vaga", vaga["titulo"])
+	assert.Equal(t, map[string]any{"id": float64(14), "orgao_id": "1100", "cd_ua": "", "name": ""}, vaga["orgao_parceiro"])
+	assert.NotContains(t, string(raw), "sync_")
+	assert.NotContains(t, string(raw), erro)
+	require.NotNil(t, candidatura.Vaga.OrgaoParceiro.SyncError, "a candidatura de origem não muda")
+
+	candidatura.Vaga = nil
+	raw, err = json.Marshal(empregabilidade.NewCandidaturaCidadao(candidatura))
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), `"vaga"`)
+}

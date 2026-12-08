@@ -2740,7 +2740,7 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "description": "Cria uma nova candidatura para uma vaga",
+                "description": "Cria uma nova candidatura para uma vaga. Na resposta, vaga.orgao_parceiro completo, com o diagnóstico da sincronização com a RMI, só para os perfis de gestão (admin ou go:empregabilidade:*); o cidadão recebe só id, orgao_id, cd_ua, name e sigla do órgão.",
                 "consumes": [
                     "application/json"
                 ],
@@ -9749,7 +9749,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/vagas": {
             "get": {
-                "description": "Retorna lista paginada de vagas com filtros opcionais",
+                "description": "Retorna lista paginada de vagas com filtros opcionais. orgao_parceiro completo, com o diagnóstico da sincronização com a RMI (sync_status, sync_error, last_synced_at, metadata), só para os perfis de gestão (admin ou go:empregabilidade:*); os demais recebem só id, orgao_id, cd_ua, name e sigla, como nas rotas públicas.",
                 "produces": [
                     "application/json"
                 ],
@@ -9952,7 +9952,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/vagas/{id}": {
             "get": {
-                "description": "Retorna uma vaga pelo ID, com as habilidades e competências cadastradas: areas_atuacao (cada área com id_area_atuacao, nome, conhecimento_ids e conhecimentos), comportamento_atitudes_ids e comportamentos_atitudes. Vaga sem registro devolve listas vazias. As rotas públicas não trazem esses campos.",
+                "description": "Retorna uma vaga pelo ID, com as habilidades e competências cadastradas: areas_atuacao (cada área com id_area_atuacao, nome, conhecimento_ids e conhecimentos), comportamento_atitudes_ids e comportamentos_atitudes. Vaga sem registro devolve listas vazias. As rotas públicas não trazem esses campos.\norgao_parceiro completo, com o diagnóstico da sincronização com a RMI (sync_status, sync_error, last_synced_at, metadata), só para os perfis de gestão (admin ou go:empregabilidade:*); os demais recebem só id, orgao_id, cd_ua, name e sigla, como nas rotas públicas.",
                 "produces": [
                     "application/json"
                 ],
