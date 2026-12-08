@@ -71,3 +71,21 @@ func NewVagasPublicas(vagas []*Vaga) []*VagaPublica {
 	}
 	return publicas
 }
+
+// CandidaturaCidadao é a candidatura devolvida a quem não é perfil de gestão
+// (POST /api/v1/empregabilidade/candidaturas pelo cidadão): os campos da
+// Candidatura, com a vaga como VagaPublica, sem o diagnóstico da sincronização
+// do órgão parceiro com a RMI.
+type CandidaturaCidadao struct {
+	*Candidatura
+	Vaga *VagaPublica `json:"vaga,omitempty"`
+}
+
+// NewCandidaturaCidadao monta a candidatura do cidadão sem alterar a de
+// origem; sem candidatura, devolve nil.
+func NewCandidaturaCidadao(candidatura *Candidatura) *CandidaturaCidadao {
+	if candidatura == nil {
+		return nil
+	}
+	return &CandidaturaCidadao{Candidatura: candidatura, Vaga: NewVagaPublica(candidatura.Vaga)}
+}
