@@ -673,7 +673,7 @@ func (h *VagaHandler) PublicList(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"data": entities,
+		"data": empregabilidade.NewVagasPublicas(entities),
 		"meta": gin.H{
 			"page":      page,
 			"page_size": pageSize,
@@ -687,7 +687,7 @@ func (h *VagaHandler) PublicList(c *gin.Context) {
 // @Tags         empregabilidade-vagas-public
 // @Produce      json
 // @Param        slug  path      string  true  "Slug da vaga (ex: analista-financeiro-jr-b06235c80d2a)"
-// @Success      200   {object}  empregabilidade.Vaga
+// @Success      200   {object}  empregabilidade.VagaPublica
 // @Success      301   {object}  map[string]string
 // @Failure      404   {object}  map[string]string
 // @Failure      500   {object}  map[string]string
@@ -716,7 +716,7 @@ func (h *VagaHandler) PublicGetBySlug(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, entity)
+	c.JSON(http.StatusOK, empregabilidade.NewVagaPublica(entity))
 }
 
 // @Summary      Buscar vaga pública
@@ -724,7 +724,7 @@ func (h *VagaHandler) PublicGetBySlug(c *gin.Context) {
 // @Tags         empregabilidade-vagas-public
 // @Produce      json
 // @Param        id   path      string  true  "ID da vaga"
-// @Success      200  {object}  empregabilidade.Vaga
+// @Success      200  {object}  empregabilidade.VagaPublica
 // @Failure      400  {object}  map[string]string
 // @Failure      404  {object}  map[string]string
 // @Failure      500  {object}  map[string]string
@@ -747,5 +747,5 @@ func (h *VagaHandler) PublicGetByID(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, entity)
+	c.JSON(http.StatusOK, empregabilidade.NewVagaPublica(entity))
 }

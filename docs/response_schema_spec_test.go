@@ -196,7 +196,7 @@ func TestSpec_PublicListings_DescribeEnvelope(t *testing.T) {
 			}
 
 			listings := map[string]string{
-				"/api/public/empregabilidade/vagas": "empregabilidade.Vaga",
+				"/api/public/empregabilidade/vagas": "empregabilidade.VagaPublica",
 				"/api/public/oportunidades-mei":     "models.OportunidadeMEI",
 			}
 			for path, item := range listings {
@@ -210,6 +210,34 @@ func TestSpec_PublicListings_DescribeEnvelope(t *testing.T) {
 					assert.Equal(t, "integer", property(t, meta, f)["type"], "%s meta.%s", path, f)
 				}
 			}
+		})
+	}
+}
+
+// DEV-991: as rotas públicas de vagas descrevem orgao_parceiro sem o
+// diagnóstico da sincronização com a RMI; a gestão segue com o snapshot.
+func TestSpec_PublicVagas_OrgaoParceiroSemDiagnostico(t *testing.T) {
+	for name, load := range specLoaders() {
+		t.Run(name, func(t *testing.T) {
+			s := load(t)
+
+			for _, path := range []string{"/api/public/empregabilidade/vagas/{id}", "/api/public/empregabilidade/vagas/slug/{slug}"} {
+				assert.Equal(t, "empregabilidade.VagaPublica", refName(t, s.response200(t, path)), path)
+			}
+
+			vaga := s.definition(t, "empregabilidade.VagaPublica")
+			orgao := s.resolve(t, property(t, vaga, "orgao_parceiro"))
+			props := asMap(t, orgao["properties"], "orgao_parceiro.properties")
+			for _, campo := range []string{"id", "orgao_id", "cd_ua", "name", "sigla"} {
+				assert.Contains(t, props, campo)
+			}
+			for _, campo := range []string{"sync_status", "sync_error", "last_synced_at", "metadata", "created_at", "updated_at"} {
+				assert.NotContains(t, props, campo)
+			}
+			assert.Contains(t, asMap(t, vaga["properties"], "VagaPublica.properties"), "titulo")
+
+			gestao := s.resolve(t, property(t, s.definition(t, "empregabilidade.Vaga"), "orgao_parceiro"))
+			assert.Contains(t, asMap(t, gestao["properties"], "Vaga.orgao_parceiro.properties"), "sync_status")
 		})
 	}
 }

@@ -279,7 +279,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/empregabilidade.Vaga"
+                            "$ref": "#/definitions/empregabilidade.VagaPublica"
                         }
                     },
                     "301": {
@@ -335,7 +335,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/empregabilidade.Vaga"
+                            "$ref": "#/definitions/empregabilidade.VagaPublica"
                         }
                     },
                     "400": {
@@ -14891,6 +14891,31 @@ const docTemplate = `{
                 "OpcaoPCDExclusiva"
             ]
         },
+        "empregabilidade.OrgaoParceiroPublico": {
+            "type": "object",
+            "properties": {
+                "cd_ua": {
+                    "type": "string",
+                    "example": "1100"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 14
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Secretaria Municipal de Trabalho"
+                },
+                "orgao_id": {
+                    "type": "string",
+                    "example": "1100"
+                },
+                "sigla": {
+                    "type": "string",
+                    "example": "SMTE"
+                }
+            }
+        },
         "empregabilidade.OrigemCandidatura": {
             "type": "string",
             "enum": [
@@ -15506,12 +15531,201 @@ const docTemplate = `{
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/empregabilidade.Vaga"
+                        "$ref": "#/definitions/empregabilidade.VagaPublica"
                     },
                     "x-nullable": true
                 },
                 "meta": {
                     "$ref": "#/definitions/empregabilidade.VagaPublicListMeta"
+                }
+            }
+        },
+        "empregabilidade.VagaPublica": {
+            "type": "object",
+            "properties": {
+                "acessibilidade_pcd": {
+                    "$ref": "#/definitions/empregabilidade.AcessibilidadePCD"
+                },
+                "areas_atuacao": {
+                    "description": "Habilidades e competências da vaga (DEV-524), fora da tabela emp_vagas.\nSó a gestão (POST, PUT e GET /api/v1/empregabilidade/vagas/{id}) os\ndevolve, sempre como lista ([] na vaga sem registro); rotas públicas,\nlistagens e candidaturas não os trazem. No PUT, o campo ausente (ou null)\nmantém o gravado e a lista enviada substitui o conjunto inteiro ([] apaga\ntudo). Publicar ou enviar para aprovação exige ao menos uma área, ao\nmenos um conhecimento em cada área e ao menos um comportamento; o\nrascunho não exige nada.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.VagaAreaAtuacao"
+                    }
+                },
+                "areas_formacao_elegibilidade": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "bairro": {
+                    "type": "string"
+                },
+                "bairros_elegibilidade": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "beneficios": {
+                    "type": "string"
+                },
+                "comportamento_atitudes_ids": {
+                    "description": "ComportamentoAtitudesIDs são os ids dos comportamentos/atitudes da vaga\n(catálogo GET /api/v1/empregabilidade/comportamentos-atitudes).",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "comportamentos_atitudes": {
+                    "description": "ComportamentosAtitudes são os mesmos comportamentos com o nome; só na\nresposta, ignorado na entrada.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.CatalogoItem"
+                    }
+                },
+                "contratante": {
+                    "description": "Relationships",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/empregabilidade.Empresa"
+                        }
+                    ]
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "criterios_bloqueio": {
+                    "description": "CriteriosBloqueio lista os critérios com bloqueio de candidatura ligado;\nos ausentes estão desligados. Sempre devolvido ([] quando nenhum). No\nPUT, o campo ausente mantém o estado gravado e [] desliga todos.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.CriterioBloqueio"
+                    }
+                },
+                "data_limite": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "deleted_at": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "2024-12-31T23:59:59Z"
+                },
+                "descricao": {
+                    "type": "string"
+                },
+                "diferenciais": {
+                    "type": "string"
+                },
+                "escolaridade_minima": {
+                    "$ref": "#/definitions/empregabilidade.Escolaridade"
+                },
+                "etapas": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.Etapa"
+                    }
+                },
+                "experiencia_carteira": {
+                    "description": "ExperienciaCarteira é o tempo de experiência em carteira exigido\n(qualquer_tempo ou minimo_6_meses); null = sem exigência. Sempre\ndevolvido. Com a chave experiencia_carteira em criterios_bloqueio é\nobrigatório. No PUT, o campo ausente (ou null) mantém o valor gravado e\n\"\" remove a exigência.",
+                    "type": "string",
+                    "enum": [
+                        "qualquer_tempo",
+                        "minimo_6_meses"
+                    ],
+                    "x-nullable": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "id_contratante": {
+                    "type": "string"
+                },
+                "id_escolaridade_minima": {
+                    "type": "string"
+                },
+                "id_modelo_trabalho": {
+                    "type": "string"
+                },
+                "id_orgao_parceiro": {
+                    "type": "string"
+                },
+                "id_regime_contratacao": {
+                    "type": "string"
+                },
+                "idade_maxima": {
+                    "type": "integer"
+                },
+                "idade_minima": {
+                    "description": "Critérios de elegibilidade",
+                    "type": "integer"
+                },
+                "idiomas_requisito": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.VagaIdiomaRequisito"
+                    }
+                },
+                "informacoes_complementares": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.InformacaoComplementar"
+                    }
+                },
+                "jovem_aprendiz": {
+                    "description": "JovemAprendiz é a opção Jovem Aprendiz da seção Idade: faixa fixa de 14\na 24 anos, sem número livre (a opção Maiores de 18 é IdadeMinima).\nSempre devolvido; vaga nova sem o campo, e toda vaga anterior a ele,\nfica desligada. Com a chave jovem_aprendiz em criterios_bloqueio precisa\nser true. No PUT, o campo ausente (ou null) mantém o valor gravado.",
+                    "type": "boolean",
+                    "example": false
+                },
+                "modelo_trabalho": {
+                    "$ref": "#/definitions/empregabilidade.ModeloTrabalho"
+                },
+                "opcao_pcd": {
+                    "$ref": "#/definitions/empregabilidade.OpcaoPCD"
+                },
+                "orgao_parceiro": {
+                    "$ref": "#/definitions/empregabilidade.OrgaoParceiroPublico"
+                },
+                "quantidade_estimada_contratacoes": {
+                    "type": "integer"
+                },
+                "regime_contratacao": {
+                    "$ref": "#/definitions/empregabilidade.RegimeContratacao"
+                },
+                "requisitos": {
+                    "type": "string"
+                },
+                "responsabilidades": {
+                    "type": "string"
+                },
+                "slug": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/empregabilidade.StatusVaga"
+                },
+                "tipos_pcd": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.TipoPCD"
+                    }
+                },
+                "titulo": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "valor_vaga": {
+                    "type": "number",
+                    "x-nullable": true
+                },
+                "zonas": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.Zona"
+                    }
                 }
             }
         },
