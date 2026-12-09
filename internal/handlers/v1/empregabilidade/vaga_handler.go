@@ -431,6 +431,7 @@ type UpdateTiposPCDRequest struct {
 
 // @Summary      Atualizar tipos PCD da vaga
 // @Description  Atualiza os tipos de PCD aceitos na vaga. Vaga exclusiva (opcao_pcd = exclusiva) não pode ficar sem tipo: lista vazia retorna 400 "Selecione ao menos um tipo de deficiência.".
+// @Description  Em vaga já publicada, pausada ou encerrada exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga. Rascunho e vaga em aprovação seguem liberados.
 // @Tags         empregabilidade-vagas
 // @Accept       json
 // @Produce      json
@@ -438,6 +439,8 @@ type UpdateTiposPCDRequest struct {
 // @Param        request  body      UpdateTiposPCDRequest  true  "IDs dos tipos PCD"
 // @Success      200      {object}  map[string]string
 // @Failure      400      {object}  map[string]string
+// @Failure      403      {object}  map[string]string
+// @Failure      404      {object}  map[string]string
 // @Failure      500      {object}  map[string]string
 // @Router       /api/v1/empregabilidade/vagas/{id}/tipos-pcd [put]
 func (h *VagaHandler) UpdateTiposPCD(c *gin.Context) {
@@ -467,6 +470,7 @@ type UpdateZonasRequest struct {
 
 // @Summary      Atualizar zonas de elegibilidade da vaga
 // @Description  Atualiza as zonas geográficas de elegibilidade da vaga
+// @Description  Em vaga já publicada, pausada ou encerrada exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga. Rascunho e vaga em aprovação seguem liberados.
 // @Tags         empregabilidade-vagas
 // @Accept       json
 // @Produce      json
@@ -474,6 +478,8 @@ type UpdateZonasRequest struct {
 // @Param        request  body      UpdateZonasRequest  true  "IDs das zonas"
 // @Success      200      {object}  map[string]string
 // @Failure      400      {object}  map[string]string
+// @Failure      403      {object}  map[string]string
+// @Failure      404      {object}  map[string]string
 // @Failure      500      {object}  map[string]string
 // @Router       /api/v1/empregabilidade/vagas/{id}/zonas [put]
 func (h *VagaHandler) UpdateZonas(c *gin.Context) {
@@ -503,6 +509,7 @@ type UpdateIdiomasRequisitoRequest struct {
 
 // @Summary      Atualizar requisitos de idioma da vaga
 // @Description  Atualiza os idiomas e níveis mínimos exigidos como critério de elegibilidade da vaga
+// @Description  Em vaga já publicada, pausada ou encerrada exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga. Rascunho e vaga em aprovação seguem liberados.
 // @Tags         empregabilidade-vagas
 // @Accept       json
 // @Produce      json
@@ -510,6 +517,8 @@ type UpdateIdiomasRequisitoRequest struct {
 // @Param        request  body      UpdateIdiomasRequisitoRequest  true  "Requisitos de idioma"
 // @Success      200      {object}  map[string]string
 // @Failure      400      {object}  map[string]string
+// @Failure      403      {object}  map[string]string
+// @Failure      404      {object}  map[string]string
 // @Failure      500      {object}  map[string]string
 // @Router       /api/v1/empregabilidade/vagas/{id}/idiomas-requisito [put]
 func (h *VagaHandler) UpdateIdiomasRequisito(c *gin.Context) {

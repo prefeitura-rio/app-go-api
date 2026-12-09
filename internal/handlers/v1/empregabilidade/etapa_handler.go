@@ -20,6 +20,7 @@ func NewEtapaHandler(service *services.EtapaService) *EtapaHandler {
 
 // @Summary      Criar etapa
 // @Description  Cria uma nova etapa para uma vaga
+// @Description  Em vaga já publicada, pausada ou encerrada exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga. Rascunho e vaga em aprovação seguem liberados.
 // @Tags         empregabilidade-etapas
 // @Accept       json
 // @Produce      json
@@ -27,6 +28,8 @@ func NewEtapaHandler(service *services.EtapaService) *EtapaHandler {
 // @Param        request  body      empregabilidade.Etapa  true  "Dados da etapa"
 // @Success      201      {object}  empregabilidade.Etapa
 // @Failure      400      {object}  map[string]string
+// @Failure      403      {object}  map[string]string
+// @Failure      404      {object}  map[string]string
 // @Failure      409      {object}  map[string]string
 // @Failure      500      {object}  map[string]string
 // @Router       /api/v1/empregabilidade/vagas/{id}/etapas [post]
@@ -123,6 +126,7 @@ func (h *EtapaHandler) GetByID(c *gin.Context) {
 
 // @Summary      Atualizar etapa
 // @Description  Atualiza uma etapa existente
+// @Description  Em vaga já publicada, pausada ou encerrada exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga. Rascunho e vaga em aprovação seguem liberados.
 // @Tags         empregabilidade-etapas
 // @Accept       json
 // @Produce      json
@@ -131,6 +135,7 @@ func (h *EtapaHandler) GetByID(c *gin.Context) {
 // @Param        request  body      empregabilidade.Etapa  true  "Dados da etapa"
 // @Success      200      {object}  empregabilidade.Etapa
 // @Failure      400      {object}  map[string]string
+// @Failure      403      {object}  map[string]string
 // @Failure      404      {object}  map[string]string
 // @Failure      500      {object}  map[string]string
 // @Router       /api/v1/empregabilidade/vagas/{id}/etapas/{etapaId} [put]
@@ -166,12 +171,14 @@ func (h *EtapaHandler) Update(c *gin.Context) {
 
 // @Summary      Excluir etapa
 // @Description  Remove uma etapa pelo ID
+// @Description  Em vaga já publicada, pausada ou encerrada exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga. Rascunho e vaga em aprovação seguem liberados.
 // @Tags         empregabilidade-etapas
 // @Produce      json
 // @Param        id       path      string  true  "ID da vaga"
 // @Param        etapaId  path      string  true  "ID da etapa"
 // @Success      200      {object}  map[string]string
 // @Failure      400      {object}  map[string]string
+// @Failure      403      {object}  map[string]string
 // @Failure      404      {object}  map[string]string
 // @Failure      500      {object}  map[string]string
 // @Router       /api/v1/empregabilidade/vagas/{id}/etapas/{etapaId} [delete]

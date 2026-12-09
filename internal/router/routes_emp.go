@@ -68,6 +68,11 @@ func registerEmpregabilidadeRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.
 	// Fora do rbacMiddleware de propósito: a regra não depende do escopo de órgão
 	// e vale em qualquer ambiente, como a edição de vaga publicada (VagaHandler.Update).
 	vagaPublicacao := middlewares.VagaPublicacaoAuthorization()
+	// Alterar tipos PcD, zonas, idiomas e etapas de vaga já publicada, pausada ou
+	// encerrada exige o mesmo perfil (DEV-1041, como o VagaHandler.Update). Fora
+	// do rbacMiddleware pelo mesmo motivo, e depois de vagaOwnership, para o
+	// escopo de órgão responder antes do status da vaga.
+	vagaPublicadaCuradoria := middlewares.VagaPublicadaCuradoria(vagaLoader)
 
 	// Vagas
 	empVagas := emp.Group("/vagas")
@@ -85,14 +90,14 @@ func registerEmpregabilidadeRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.
 		empVagas.PUT("/:id/unfreeze", vagaPublicacao, vagaAuth, vagaOwnership, app.EmpVagaHandler.Unfreeze)
 		empVagas.PUT("/:id/discontinue", vagaPublicacao, vagaAuth, vagaOwnership, app.EmpVagaHandler.Discontinue)
 		empVagas.PUT("/:id/reactivate", vagaPublicacao, vagaAuth, vagaOwnership, app.EmpVagaHandler.Reactivate)
-		empVagas.PUT("/:id/tipos-pcd", vagaAuth, vagaOwnership, app.EmpVagaHandler.UpdateTiposPCD)
-		empVagas.PUT("/:id/zonas", vagaAuth, vagaOwnership, app.EmpVagaHandler.UpdateZonas)
-		empVagas.PUT("/:id/idiomas-requisito", vagaAuth, vagaOwnership, app.EmpVagaHandler.UpdateIdiomasRequisito)
-		empVagas.POST("/:id/etapas", vagaAuth, vagaOwnership, app.EmpEtapaHandler.Create)
+		empVagas.PUT("/:id/tipos-pcd", vagaAuth, vagaOwnership, vagaPublicadaCuradoria, app.EmpVagaHandler.UpdateTiposPCD)
+		empVagas.PUT("/:id/zonas", vagaAuth, vagaOwnership, vagaPublicadaCuradoria, app.EmpVagaHandler.UpdateZonas)
+		empVagas.PUT("/:id/idiomas-requisito", vagaAuth, vagaOwnership, vagaPublicadaCuradoria, app.EmpVagaHandler.UpdateIdiomasRequisito)
+		empVagas.POST("/:id/etapas", vagaAuth, vagaOwnership, vagaPublicadaCuradoria, app.EmpEtapaHandler.Create)
 		empVagas.GET("/:id/etapas", vagaAuth, vagaReadOwnership, app.EmpEtapaHandler.ListByVaga)
 		empVagas.GET("/:id/etapas/:etapaId", vagaAuth, vagaReadOwnership, app.EmpEtapaHandler.GetByID)
-		empVagas.PUT("/:id/etapas/:etapaId", vagaAuth, vagaOwnership, app.EmpEtapaHandler.Update)
-		empVagas.DELETE("/:id/etapas/:etapaId", vagaAuth, vagaOwnership, app.EmpEtapaHandler.Delete)
+		empVagas.PUT("/:id/etapas/:etapaId", vagaAuth, vagaOwnership, vagaPublicadaCuradoria, app.EmpEtapaHandler.Update)
+		empVagas.DELETE("/:id/etapas/:etapaId", vagaAuth, vagaOwnership, vagaPublicadaCuradoria, app.EmpEtapaHandler.Delete)
 	}
 
 	// Candidaturas
