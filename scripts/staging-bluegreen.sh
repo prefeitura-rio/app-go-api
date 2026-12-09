@@ -16,22 +16,31 @@ get_rollout() {
     "${kube[@]}" get rollouts.argoproj.io go -o json
 }
 
-paused_revision() {
-    jq -ecS --arg hash "$1" --arg pattern "$hash_pattern" '
+bluegreen_revision() {
+    jq -ecS --arg hash "$1" --arg pattern "$hash_pattern" --arg state "$3" '
         .status as $s | .spec.strategy.blueGreen as $bg
         | select(.metadata.deletionTimestamp == null and (.metadata.uid | length) > 0
                  and $s.observedGeneration == (.metadata.generation | tostring)
                  and $bg.activeService == "go" and $bg.previewService == "go-preview"
                  and $bg.autoPromotionEnabled == false and ($bg.autoPromotionSeconds // 0) == 0
                  and .spec.paused != true and $s.abort != true and $s.promoteFull != true
-                 and $s.phase == "Paused" and $s.controllerPause == true
-                 and ($s.pauseConditions // [] | map(.reason)) == ["BlueGreenPause"]
-                 and ($s.pauseConditions[0].startTime | length) > 0
                  and $s.currentPodHash == $hash and $s.blueGreen.previewSelector == $hash
                  and ($s.stableRS // "" | test($pattern)) and $s.stableRS != $hash
                  and $s.stableRS == $s.blueGreen.activeSelector)
+        | select(if $state == "paused" then
+            $s.phase == "Paused" and $s.controllerPause == true
+            and ($s.pauseConditions // [] | map(.reason)) == ["BlueGreenPause"]
+            and ($s.pauseConditions[0].startTime | length) > 0
+          else
+            ($s.phase == "Progressing" or $s.phase == "Degraded")
+            and ($s.pauseConditions | length) == 0 and $s.controllerPause != true
+          end)
         | {uid: .metadata.uid, generation: .metadata.generation, stable: $s.stableRS,
            preview: $hash, pause: $s.pauseConditions}' <<<"$2"
+}
+
+has_go_image() {
+    jq -e --arg image "$1" 'any(.spec.containers[]?; .name == "go" and .image == $image)' >/dev/null
 }
 
 healthy_revision() {
@@ -111,19 +120,34 @@ patch_status() {
 }
 
 wait_for_deploy_preview() {
-    local rollout hash uid deadline=$((SECONDS + 300))
-    while (( SECONDS < deadline )); do
+    local rollout hash uid attempt pending candidate='' preview
+    for ((attempt=1; attempt<=60; attempt++)); do
         rollout=$(get_rollout) || return 1
-        if jq -e --arg image "$1" 'any(.spec.template.spec.containers[]?; .name == "go" and .image == $image)' \
-            <<<"$rollout" >/dev/null; then
+        if jq -c '.spec.template' <<<"$rollout" | has_go_image "$1"; then
             hash=$(jq -r '.status.currentPodHash // ""' <<<"$rollout")
             uid=$(jq -r '.metadata.uid' <<<"$rollout")
-            if [[ $hash =~ $hash_pattern ]] && { paused_revision "$hash" "$rollout" >/dev/null || healthy_revision "$hash" "$uid" "$rollout"; }; then
-                printf '%s\n' "$rollout"
-                return 0
+            if [[ $hash =~ $hash_pattern ]]; then
+                if bluegreen_revision "$hash" "$rollout" paused >/dev/null || healthy_revision "$hash" "$uid" "$rollout"; then
+                    printf '%s\n' "$rollout"
+                    return 0
+                fi
+                if pending=$(bluegreen_revision "$hash" "$rollout" unready); then
+                    if [[ -n $candidate && $candidate != "$pending" ]]; then
+                        printf 'Staging BlueGreen: Deploy revision changed while waiting for its preview.\n' >&2
+                        return 1
+                    fi
+                    candidate=$pending
+                    if (( attempt == 60 )); then
+                        preview=$(replica_set "$hash" "$uid") || return 1
+                        jq -c '.template' <<<"$preview" | has_go_image "$1" || return 1
+                        patch_status "$rollout" '{"op":"add","path":"/status/abort","value":true}' >&2 || return 1
+                        printf 'Staging BlueGreen: Aborted the unready deploy revision after timeout.\n' >&2
+                        return 1
+                    fi
+                fi
             fi
         fi
-        sleep 5
+        if (( attempt < 60 )); then sleep 5; fi
     done
     return 1
 }
@@ -147,7 +171,7 @@ esac
 rollout_uid=$(jq -er '.metadata.uid | select(length > 0)' <<<"$rollout") || fail 'Rollout UID is missing.'
 revision=''
 if [[ $mode == reload ]] || ! healthy_revision "$preview_hash" "$rollout_uid" "$rollout"; then
-    revision=$(paused_revision "$preview_hash" "$rollout") || fail 'Expected preview is not in an observed BlueGreenPause.'
+    revision=$(bluegreen_revision "$preview_hash" "$rollout" paused) || fail 'Expected preview is not in an observed BlueGreenPause.'
 fi
 preview=$(replica_set "$preview_hash" "$rollout_uid") || fail 'Invalid preview ReplicaSet.'
 if [[ $mode == reload ]]; then
@@ -155,7 +179,7 @@ if [[ $mode == reload ]]; then
     stable=$(replica_set "$stable_hash" "$rollout_uid") || fail 'Invalid stable ReplicaSet.'
     reload_only "$stable" "$preview" "$rollout" || fail 'ReplicaSets differ beyond a Reloader annotation or lack equal digests.'
 else
-    jq -e --arg image "$2" 'any(.template.spec.containers[]; .name == "go" and .image == $image)' <<<"$preview" >/dev/null \
+    jq -c '.template' <<<"$preview" | has_go_image "$2" \
         || fail 'Preview ReplicaSet does not contain the deployed image.'
 fi
 
@@ -173,7 +197,7 @@ latest=$(get_rollout) || fail 'Could not re-read the Rollout after smoke.'
 if [[ -z $revision ]]; then
     healthy_revision "$preview_hash" "$rollout_uid" "$latest" || fail 'Active revision changed during smoke.'
 else
-    latest_revision=$(paused_revision "$preview_hash" "$latest") || fail 'Preview changed during smoke.'
+    latest_revision=$(bluegreen_revision "$preview_hash" "$latest" paused) || fail 'Preview changed during smoke.'
     [[ $latest_revision == "$revision" ]] || fail 'The tested Rollout revision changed during smoke.'
 fi
 latest_preview=$(replica_set "$preview_hash" "$rollout_uid") || fail 'Could not re-read the preview ReplicaSet.'

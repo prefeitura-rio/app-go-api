@@ -16,9 +16,14 @@ case "${0##*/}" in
         shift 3
         case "$1 $2 $3" in
             'get rollouts.argoproj.io go')
+                if [[ $SCENARIO == api-unavailable && -s $STATE/events ]]; then
+                    exit 1
+                fi
                 jq -c --arg scenario "$SCENARIO" '
-                    if $scenario == "unobserved" then .metadata.generation = 8 else . end |
-                    if $scenario == "not-paused" then .status.pauseConditions[0].reason = "InconclusiveAnalysis" else . end
+                    if $scenario == "unobserved" then .metadata.generation = 8
+                    elif $scenario == "not-paused" then .status.pauseConditions[0].reason = "InconclusiveAnalysis"
+                    elif ($scenario | startswith("deploy-unready")) then .status.phase = "Progressing" | del(.status.pauseConditions, .status.controllerPause)
+                    else . end
                 ' "$STATE/rollout.json"
                 ;;
             'get replicasets.apps go-stable'|'get replicasets.apps go-preview')
@@ -128,6 +133,15 @@ PY
         esac
         exit
         ;;
+    sleep)
+        [[ $1 == 5 ]]
+        if [[ ${SCENARIO:?} == deploy-unready-replaced ]]; then
+            jq '.metadata.resourceVersion = "101" | .status.currentPodHash = "replacement" | .status.blueGreen.previewSelector = "replacement"' \
+                "${STATE:?}/rollout.json" >"$STATE/changed.json"
+            mv "$STATE/changed.json" "$STATE/rollout.json"
+        fi
+        exit
+        ;;
 esac
 
 test_file=$(realpath "$0")
@@ -135,6 +149,7 @@ root=$(dirname "$test_file")/../..
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 ln -s "$test_file" "$work/kubectl"
+ln -s "$test_file" "$work/sleep"
 export PATH="$work:$PATH"
 export STATE="$work"
 
@@ -154,8 +169,12 @@ run_case() {
         status:{phase:"Paused",observedGeneration:"7",stableRS:"stable",currentPodHash:"preview",controllerPause:true,
                 pauseConditions:[{reason:"BlueGreenPause",startTime:"2026-01-01T00:00:00Z"}],
                 blueGreen:{activeSelector:"stable",previewSelector:"preview"}}}' >"$STATE/rollout.json"
+    if [[ $scenario == replay ]]; then
+        SCENARIO=configmap-reload bash "$root/scripts/staging-bluegreen.sh" "${input[@]}" >"$STATE/prerequisite.log" 2>&1 \
+            || { more "$STATE/prerequisite.log" >&2; return 1; }
+    fi
     : >"$STATE/events"
-    SCENARIO="$scenario" bash "$root/scripts/staging-bluegreen.sh" "${input[@]}" >"$STATE/run.log" 2>&1 || actual_exit=$?
+    SCENARIO="$scenario" timeout 30s bash "$root/scripts/staging-bluegreen.sh" "${input[@]}" >"$STATE/run.log" 2>&1 || actual_exit=$?
     if [[ $actual_exit != "$expected_exit" || $(<"$STATE/events") != "$expected_events" ]]; then
         printf 'FAIL %s: exit=%s, events=%q\n%s\n' "$scenario" "$actual_exit" "$(<"$STATE/events")" "$(<"$STATE/run.log")" >&2
         return 1
@@ -167,10 +186,12 @@ run_case configmap-reload 0 $'forward\nsmoke\npatch\npromoted'
 run_case configmap-reloaded-again 0 $'forward\nsmoke\npatch\npromoted'
 run_case deploy 0 $'forward\nsmoke\npatch\npromoted'
 run_case deploy-failed-health 1 $'forward\nsmoke\npatch\naborted'
-for invalid in invalid-input stale-dispatch missing-digest different-init other-change no-annotation-change annotation-mismatch foreign-owner not-paused unobserved; do
+run_case deploy-unready 1 $'patch\naborted'
+run_case deploy-unready-replaced 1 ''
+for invalid in invalid-input stale-dispatch missing-digest different-init other-change no-annotation-change annotation-mismatch foreign-owner not-paused unobserved replay; do
     run_case "$invalid" 1 ''
 done
-for changed in changed-during-smoke replaced-pod failed-health unreachable-health; do
+for changed in changed-during-smoke replaced-pod failed-health unreachable-health api-unavailable; do
     run_case "$changed" 1 $'forward\nsmoke'
 done
 run_case race-at-write 1 $'forward\nsmoke\npatch'
