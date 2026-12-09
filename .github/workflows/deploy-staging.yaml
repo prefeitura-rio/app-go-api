@@ -244,6 +244,10 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - name: Require the exact staging ref before cloud authentication
+        run: |
+          [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_REPOSITORY" == prefeitura-rio/app-go-api ]]
+
       - name: Checkout code
         uses: actions/checkout@v4
         with:
