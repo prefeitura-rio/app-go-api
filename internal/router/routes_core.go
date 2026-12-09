@@ -47,12 +47,33 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 		return curso.OrgaoID, true, nil
 	}
 
+	cursoStatusLoader := func(ctx context.Context, id int) (status models.StatusCurso, found bool, err error) {
+		curso, err := app.CursoService.GetByID(ctx, id)
+		if err != nil {
+			return "", false, err
+		}
+		if curso == nil {
+			return "", false, nil
+		}
+		return curso.Status, true, nil
+	}
+
 	ownershipCheck := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseOwnershipCheck(cursoLoader))
 	courseAuth := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseAuthorization())
 	courseOrgaoInjector := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseOrgaoInjector())
 	courseDraftAuth := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseDraftAuthorization())
 	courseListFilter := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseListFilter())
 	courseOrgaoUpdateScope := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseOrgaoUpdateScope())
+	// A curadoria (admin total e go:cursos:casa_civil) é a única que aprova,
+	// publica, devolve curso em revisão e exclui curso fora de rascunho (DEV-1038,
+	// PREF-11/PREF-38). Estas checagens dependem do status do curso, que o gateway
+	// não vê, e valem sempre, com RBAC_ENABLED ligado ou não (como a regra de
+	// vaga publicada): o Editor só envia para revisão, propõe edição de curso
+	// publicado, propõe exclusão, exclui rascunho e salva sem mudar o status.
+	courseApprovalAuth := middlewares.CourseApprovalAuthorization()
+	courseRequestChangesAuth := middlewares.CourseRequestChangesAuthorization(cursoStatusLoader)
+	courseDeleteAuth := middlewares.CourseDeleteAuthorization(cursoStatusLoader)
+	courseStatusChangeAuth := middlewares.CourseStatusChangeAuthorization(cursoStatusLoader)
 	enrollmentListAccess := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseEnrollmentListAccess(cursoLoader))
 
 	enrollmentCPFLoader := func(ctx context.Context, id uuid.UUID) (string, bool, error) {
@@ -75,11 +96,11 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 		courses.GET("", courseListFilter, app.CourseHandler.List)
 		courses.GET("/drafts", courseListFilter, app.CourseHandler.ListDrafts)
 		courses.GET("/:courseId", courseAuth, ownershipCheck, app.CourseHandler.GetByID)
-		courses.DELETE("/:courseId", courseAuth, ownershipCheck, app.CourseHandler.Delete)
-		courses.PUT("/:courseId", courseAuth, ownershipCheck, courseOrgaoUpdateScope, app.CourseHandler.Update)
+		courses.DELETE("/:courseId", courseAuth, ownershipCheck, courseDeleteAuth, app.CourseHandler.Delete)
+		courses.PUT("/:courseId", courseAuth, ownershipCheck, courseOrgaoUpdateScope, courseStatusChangeAuth, app.CourseHandler.Update)
 		courses.PUT("/:courseId/send-to-review", courseAuth, ownershipCheck, app.CourseHandler.SendToReview)
-		courses.PUT("/:courseId/approve", courseAuth, ownershipCheck, app.CourseHandler.Approve)
-		courses.PUT("/:courseId/request-changes", courseAuth, ownershipCheck, app.CourseHandler.RequestChanges)
+		courses.PUT("/:courseId/approve", courseAuth, ownershipCheck, courseApprovalAuth, app.CourseHandler.Approve)
+		courses.PUT("/:courseId/request-changes", courseAuth, ownershipCheck, courseRequestChangesAuth, app.CourseHandler.RequestChanges)
 		courses.PUT("/:courseId/request-deletion", courseAuth, ownershipCheck, app.CourseHandler.RequestDeletion)
 		courses.POST("/:courseId/enrollments", app.InscricaoHandler.Create)
 		courses.POST("/:courseId/enrollments/manual", courseAuth, ownershipCheck, app.InscricaoHandler.CreateManual)

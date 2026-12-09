@@ -1321,7 +1321,7 @@ const docTemplate = `{
                 }
             },
             "put": {
-                "description": "Atualiza um curso existente. Também usado para publicar rascunhos mudando status de \"draft\" para \"opened\". Turmas, locais e turma remota que não vierem no payload (ou vierem sem o id) são removidos; se alguma turma removida tiver inscrições, o PUT é recusado com 409 e nada é alterado. Envie o id de cada turma e local que deve ser mantido.",
+                "description": "Atualiza um curso existente. Também usado pela curadoria (admin total ou go:cursos:casa_civil) para publicar rascunhos mudando status de \"draft\" para \"opened\". Quem não tem a curadoria (o Editor de cursos) só salva o curso sem mudar o status: o status do corpo é comparado com o gravado depois de normalizado (opened, ABERTO e os status derivados valem published) e, se diferir, a resposta é 403 sem gravar nada. Turmas, locais e turma remota que não vierem no payload (ou vierem sem o id) são removidos; se alguma turma removida tiver inscrições, o PUT é recusado com 409 e nada é alterado. Envie o id de cada turma e local que deve ser mantido.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1363,6 +1363,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/models.ErrorResponse"
                         }
                     },
+                    "403": {
+                        "description": "Mudança de status sem a curadoria (admin total ou go:cursos:casa_civil), ou órgão fora do escopo do Editor",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
                     "404": {
                         "description": "Not Found",
                         "schema": {
@@ -1384,7 +1390,7 @@ const docTemplate = `{
                 }
             },
             "delete": {
-                "description": "Remove um curso pelo ID",
+                "description": "Remove um curso pelo ID. Só a curadoria (admin total ou go:cursos:casa_civil) exclui um curso fora de rascunho; o Editor de cursos só exclui rascunho (draft ou CRIADO) e, nos demais status, recebe 403 sem excluir (a exclusão é solicitada em PUT /api/v1/courses/{courseId}/request-deletion).",
                 "produces": [
                     "application/json"
                 ],
@@ -1410,6 +1416,12 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Curso fora de rascunho sem a curadoria (admin total ou go:cursos:casa_civil), ou curso de outra secretaria",
                         "schema": {
                             "$ref": "#/definitions/models.ErrorResponse"
                         }
