@@ -2863,7 +2863,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/candidaturas/bulk-status": {
             "put": {
-                "description": "Atualiza o status de múltiplas candidaturas de uma vaga identificadas por lista de CPFs",
+                "description": "Atualiza o status de múltiplas candidaturas de uma vaga identificadas por lista de CPFs. Com status aprovada exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar nenhuma candidatura. Os demais status seguem liberados ao editor do órgão.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3223,7 +3223,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/candidaturas/{id}/approve": {
             "put": {
-                "description": "Aprova uma candidatura",
+                "description": "Aprova uma candidatura. Exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a candidatura.",
                 "produces": [
                     "application/json"
                 ],
@@ -3412,7 +3412,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/candidaturas/{id}/status": {
             "put": {
-                "description": "Atualiza o status de uma candidatura",
+                "description": "Atualiza o status de uma candidatura. Com status aprovada exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a candidatura. Os demais status seguem liberados ao editor do órgão.",
                 "consumes": [
                     "application/json"
                 ],
@@ -10078,7 +10078,7 @@ const docTemplate = `{
                 }
             },
             "delete": {
-                "description": "Remove uma vaga pelo ID",
+                "description": "Remove uma vaga pelo ID. Vaga publicada, pausada, encerrada ou expirada só é excluída por admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem excluir. Rascunho e vaga em aprovação seguem liberados ao editor do órgão.",
                 "produces": [
                     "application/json"
                 ],
@@ -10114,6 +10114,15 @@ const docTemplate = `{
                             }
                         }
                     },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -10128,7 +10137,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/vagas/{id}/discontinue": {
             "put": {
-                "description": "Descontinua uma vaga publicada ou congelada e atualiza o status de todas as candidaturas para vaga_descontinuada",
+                "description": "Descontinua uma vaga publicada ou congelada e atualiza o status de todas as candidaturas para vaga_descontinuada\nExige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga.",
                 "produces": [
                     "application/json"
                 ],
@@ -10157,6 +10166,15 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -10537,7 +10555,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/vagas/{id}/freeze": {
             "put": {
-                "description": "Congela uma vaga publicada e atualiza o status de todas as candidaturas vinculadas para vaga_congelada",
+                "description": "Congela uma vaga publicada e atualiza o status de todas as candidaturas vinculadas para vaga_congelada\nExige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga.",
                 "produces": [
                     "application/json"
                 ],
@@ -10566,6 +10584,15 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -10667,7 +10694,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/vagas/{id}/publish": {
             "put": {
-                "description": "Publica uma vaga em edição ou em aprovação. Exige ao menos uma área de atuação, ao menos um conhecimento em cada área e ao menos um comportamento ou atitude: sem eles retorna 400 com o erro de cada campo em \"fields\" (areas_atuacao, areas_atuacao.conhecimento_ids, comportamento_atitudes_ids).",
+                "description": "Publica uma vaga em edição ou em aprovação. Exige ao menos uma área de atuação, ao menos um conhecimento em cada área e ao menos um comportamento ou atitude: sem eles retorna 400 com o erro de cada campo em \"fields\" (areas_atuacao, areas_atuacao.conhecimento_ids, comportamento_atitudes_ids).\nExige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga.",
                 "produces": [
                     "application/json"
                 ],
@@ -10698,6 +10725,15 @@ const docTemplate = `{
                         "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorWithFields"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
                         }
                     },
                     "404": {
@@ -10732,7 +10768,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/vagas/{id}/reactivate": {
             "put": {
-                "description": "Reativa uma vaga descontinuada e restaura o status anterior das candidaturas",
+                "description": "Reativa uma vaga descontinuada e restaura o status anterior das candidaturas\nExige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga.",
                 "produces": [
                     "application/json"
                 ],
@@ -10761,6 +10797,15 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -10995,7 +11040,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/vagas/{id}/unfreeze": {
             "put": {
-                "description": "Descongela uma vaga congelada e restaura o status anterior das candidaturas",
+                "description": "Descongela uma vaga congelada e restaura o status anterior das candidaturas\nExige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga.",
                 "produces": [
                     "application/json"
                 ],
@@ -11024,6 +11069,15 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
