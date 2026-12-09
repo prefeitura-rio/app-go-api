@@ -26,17 +26,23 @@ bluegreen_revision() {
                  and .spec.paused != true and $s.abort != true and $s.promoteFull != true
                  and $s.currentPodHash == $hash and $s.blueGreen.previewSelector == $hash
                  and ($s.stableRS // "" | test($pattern)) and $s.stableRS != $hash
-                 and $s.stableRS == $s.blueGreen.activeSelector)
+                 and ($s.stableRS == $s.blueGreen.activeSelector or
+                      ($state == "converging" and $s.blueGreen.activeSelector == $hash)))
         | select(if $state == "paused" then
             $s.phase == "Paused" and $s.controllerPause == true
             and ($s.pauseConditions // [] | map(.reason)) == ["BlueGreenPause"]
             and ($s.pauseConditions[0].startTime | length) > 0
           else
             ($s.phase == "Progressing" or $s.phase == "Degraded")
-            and ($s.pauseConditions | length) == 0 and $s.controllerPause != true
+            and ($s.pauseConditions | length) == 0
+            and ($state == "converging" or $s.controllerPause != true)
           end)
         | {uid: .metadata.uid, generation: .metadata.generation, stable: $s.stableRS,
            preview: $hash, pause: $s.pauseConditions}' <<<"$2"
+}
+
+revision_identity() {
+    jq -cS 'del(.pause)' <<<"$1"
 }
 
 has_go_image() {
@@ -127,7 +133,13 @@ wait_for_deploy_preview() {
             hash=$(jq -r '.status.currentPodHash // ""' <<<"$rollout")
             uid=$(jq -r '.metadata.uid' <<<"$rollout")
             if [[ $hash =~ $hash_pattern ]]; then
-                if bluegreen_revision "$hash" "$rollout" paused >/dev/null || healthy_revision "$hash" "$uid" "$rollout"; then
+                if pending=$(bluegreen_revision "$hash" "$rollout" paused); then
+                    [[ -z $candidate || $(revision_identity "$candidate") == "$(revision_identity "$pending")" ]] || return 1
+                    printf '%s\n' "$rollout"
+                    return 0
+                fi
+                if healthy_revision "$hash" "$uid" "$rollout"; then
+                    [[ -z $candidate || $hash == "$(jq -r '.preview' <<<"$candidate")" ]] || return 1
                     printf '%s\n' "$rollout"
                     return 0
                 fi
@@ -149,6 +161,22 @@ wait_for_deploy_preview() {
         fi
         if (( attempt < 60 )); then sleep 5; fi
     done
+    return 1
+}
+
+wait_for_promotion() {
+    local final attempt converging
+    for ((attempt=1; attempt<=60; attempt++)); do
+        final=$(get_rollout) || return 1
+        if healthy_revision "$preview_hash" "$rollout_uid" "$final"; then return 0; fi
+        if (( attempt < 60 )); then sleep 5; fi
+    done
+    if [[ $mode == deploy ]] && converging=$(bluegreen_revision "$preview_hash" "$final" converging) \
+        && [[ $(revision_identity "$converging") == "$(revision_identity "$revision")" ]] \
+        && [[ $(replica_set "$preview_hash" "$rollout_uid") == "$preview" ]]; then
+        patch_status "$final" '{"op":"add","path":"/status/abort","value":true}' || return 1
+        printf 'Staging BlueGreen: Aborted the tested deploy revision after convergence timeout.\n' >&2
+    fi
     return 1
 }
 
@@ -220,10 +248,6 @@ latest_pod=$("${kube[@]}" get pod "$pod_name" -o json | ready_pod "$preview_uid"
 
 if [[ -n $revision ]]; then
     patch_status "$latest" '{"op":"remove","path":"/status/pauseConditions"}' || fail 'Conditional promotion was refused; not retrying a stale smoke.'
-    deadline=$((SECONDS + 300))
-    until latest=$(get_rollout) && healthy_revision "$preview_hash" "$rollout_uid" "$latest"; do
-        (( SECONDS < deadline )) || fail 'Promotion did not converge to the tested hash.'
-        sleep 5
-    done
+    wait_for_promotion || fail 'Promotion did not converge to the tested hash.'
 fi
 printf 'Staging BlueGreen: /health passed and tested hash %s is active and Healthy.\n' "$preview_hash"

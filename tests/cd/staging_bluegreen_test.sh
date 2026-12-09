@@ -22,11 +22,13 @@ case "${0##*/}" in
                 jq -c --arg scenario "$SCENARIO" '
                     if $scenario == "unobserved" then .metadata.generation = 8
                     elif $scenario == "not-paused" then .status.pauseConditions[0].reason = "InconclusiveAnalysis"
-                    elif ($scenario | startswith("deploy-unready")) then .status.phase = "Progressing" | del(.status.pauseConditions, .status.controllerPause)
+                    elif ($scenario | startswith("deploy-unready")) and
+                         ($scenario != "deploy-unready-replaced-paused" or .status.currentPodHash == "preview")
+                      then .status.phase = "Progressing" | del(.status.pauseConditions, .status.controllerPause)
                     else . end
                 ' "$STATE/rollout.json"
                 ;;
-            'get replicasets.apps go-stable'|'get replicasets.apps go-preview')
+            'get replicasets.apps go-stable'|'get replicasets.apps go-preview'|'get replicasets.apps go-replacement')
                 hash=${3#go-}
                 current_image=$image
                 if [[ $hash == stable && $SCENARIO == deploy* ]]; then
@@ -56,12 +58,14 @@ case "${0##*/}" in
                         .spec.template.metadata.annotations[$reload] = "{\"kind\":\"ConfigMap\",\"name\":\"synthetic-config\",\"hash\":\"previous\"}"
                       else . end'
                 ;;
-            "get pods -l"|"get pod go-preview-pod")
-                pod=$(jq -nc --arg key "$hash_key" '{metadata:{uid:"pod-uid",name:"go-preview-pod",labels:{($key):"preview"},
-                         ownerReferences:[{controller:true,apiVersion:"apps/v1",kind:"ReplicaSet",name:"go-preview",uid:"rs-preview"}]},
+            'get pods -l'|'get pod go-preview-pod'|'get pod go-replacement-pod')
+                hash=preview
+                if [[ ${4:-} == "app=go,$hash_key=replacement" || $3 == go-replacement-pod ]]; then hash=replacement; fi
+                pod=$(jq -nc --arg key "$hash_key" --arg hash "$hash" '{metadata:{uid:("pod-"+$hash),name:("go-"+$hash+"-pod"),labels:{($key):$hash},
+                         ownerReferences:[{controller:true,apiVersion:"apps/v1",kind:"ReplicaSet",name:("go-"+$hash),uid:("rs-"+$hash)}]},
                          status:{phase:"Running",conditions:[{type:"Ready",status:"True"}]}}')
                 if [[ $2 == pods ]]; then
-                    [[ $4 == "app=go,$hash_key=preview" ]]
+                    [[ $4 == "app=go,$hash_key=$hash" ]]
                     jq -nc --argjson pod "$pod" '{items:[$pod]}'
                 else
                     if [[ $SCENARIO == replaced-pod ]]; then
@@ -72,7 +76,7 @@ case "${0##*/}" in
                 fi
                 ;;
             'port-forward --address=127.0.0.1 --pod-running-timeout=15s')
-                [[ $4 == pod/go-preview-pod && $5 == :8080 ]]
+                [[ ( $4 == pod/go-preview-pod || $4 == pod/go-replacement-pod ) && $5 == :8080 ]]
                 printf 'forward\n' >>"$STATE/events"
                 exec python3 - "$STATE" "$SCENARIO" <<'PY'
 import json
@@ -98,7 +102,7 @@ class HealthFixture(BaseHTTPRequestHandler):
             rollout_file.write_text(json.dumps(rollout))
         if scenario == "unreachable-health":
             return  # Close without a response to exercise curl's transport failure.
-        self.send_response(503 if scenario in {"failed-health", "deploy-failed-health"} else 200)
+        self.send_response(503 if scenario in {"failed-health", "deploy-failed-health", "deploy-unready-replaced-paused"} else 200)
         self.end_headers()
 
 with HTTPServer(("127.0.0.1", 0), HealthFixture) as server:
@@ -121,8 +125,11 @@ PY
                 case $(jq -r '.[-1] | [.op, .path] | join(" ")' <<<"$7") in
                     'remove /status/pauseConditions')
                         printf 'promoted\n' >>"$STATE/events"
-                        jq '.status |= (.phase = "Healthy" | .stableRS = "preview" | .blueGreen.activeSelector = "preview" |
-                            del(.pauseConditions, .controllerPause))' "$STATE/rollout.json" >"$STATE/promoted.json"
+                        jq --arg scenario "$SCENARIO" '.metadata.resourceVersion = "102" | .status |= (
+                            del(.pauseConditions, .controllerPause) |
+                            if ($scenario | startswith("deploy-convergence-timeout")) then .phase = "Progressing"
+                            else .phase = "Healthy" | .stableRS = "preview" | .blueGreen.activeSelector = "preview" end
+                          )' "$STATE/rollout.json" >"$STATE/promoted.json"
                         mv "$STATE/promoted.json" "$STATE/rollout.json"
                         ;;
                     'add /status/abort') printf 'aborted\n' >>"$STATE/events" ;;
@@ -135,7 +142,7 @@ PY
         ;;
     sleep)
         [[ $1 == 5 ]]
-        if [[ ${SCENARIO:?} == deploy-unready-replaced ]]; then
+        if [[ ${SCENARIO:?} == deploy-unready-replaced* || $SCENARIO == deploy-convergence-timeout-replaced ]]; then
             jq '.metadata.resourceVersion = "101" | .status.currentPodHash = "replacement" | .status.blueGreen.previewSelector = "replacement"' \
                 "${STATE:?}/rollout.json" >"$STATE/changed.json"
             mv "$STATE/changed.json" "$STATE/rollout.json"
@@ -188,6 +195,9 @@ run_case deploy 0 $'forward\nsmoke\npatch\npromoted'
 run_case deploy-failed-health 1 $'forward\nsmoke\npatch\naborted'
 run_case deploy-unready 1 $'patch\naborted'
 run_case deploy-unready-replaced 1 ''
+run_case deploy-unready-replaced-paused 1 ''
+run_case deploy-convergence-timeout 1 $'forward\nsmoke\npatch\npromoted\npatch\naborted'
+run_case deploy-convergence-timeout-replaced 1 $'forward\nsmoke\npatch\npromoted'
 for invalid in invalid-input stale-dispatch missing-digest different-init other-change no-annotation-change annotation-mismatch foreign-owner not-paused unobserved replay; do
     run_case "$invalid" 1 ''
 done
