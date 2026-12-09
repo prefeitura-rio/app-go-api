@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/prefeitura-rio/app-go-api/internal/handlers/v1/response"
+	"github.com/prefeitura-rio/app-go-api/internal/models"
 )
 
 const (
@@ -277,6 +278,154 @@ func CourseOrgaoUpdateScope() gin.HandlerFunc {
 		}
 
 		c.Next()
+	}
+}
+
+// CanCurateCourses reports whether the caller holds the curation of courses:
+// total admin or go:cursos:casa_civil. Only the curation approves, publishes,
+// returns a course under review and deletes a course that left the draft
+// stage; go:cursos:editor (Editor da secretaria) does not (PREF-11, PREF-38).
+func CanCurateCourses(c *gin.Context) bool {
+	return IsAdmin(c) || HasRole(c, "go:cursos:casa_civil")
+}
+
+// courseStatusLoaderFunc loads the current status of course id (derived
+// statuses included: Normalize maps them back to published).
+type courseStatusLoaderFunc func(ctx context.Context, id int) (status models.StatusCurso, found bool, err error)
+
+// The curation guards below (DEV-1038) are applied always, regardless of
+// RBAC_ENABLED, like the status rule of vagas (VagaHandler.Update) and the
+// DEV-478/DEV-506 guards: with the RBAC off the course middlewares are no-ops
+// and any authenticated caller could approve, publish, return and delete
+// courses. They run after CourseAuthorization/CourseOwnershipCheck, which still
+// decide the caller's scope; these only decide who may do what by course status
+// (data the gateway cannot see).
+
+func abortCourseCuradoria(c *gin.Context, message string) {
+	c.JSON(http.StatusForbidden, gin.H{"error": message})
+	c.Abort()
+}
+
+// courseStatusFor parses :courseId and loads the course status for a guard.
+// It writes the error response and returns ok=false when the request must stop.
+func courseStatusFor(c *gin.Context, loader courseStatusLoaderFunc) (models.StatusCurso, bool) {
+	id, err := strconv.Atoi(c.Param("courseId"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ID do curso inválido"})
+		c.Abort()
+		return "", false
+	}
+
+	status, found, err := loader(c.Request.Context(), id)
+	if err != nil {
+		response.FromError(c, err, "Erro ao buscar curso")
+		c.Abort()
+		return "", false
+	}
+	if !found {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Curso não encontrado"})
+		c.Abort()
+		return "", false
+	}
+	return status, true
+}
+
+// CourseApprovalAuthorization guards PUT /courses/:courseId/approve, which
+// publishes the course: only the curation (CanCurateCourses) passes.
+func CourseApprovalAuthorization() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if CanCurateCourses(c) {
+			c.Next()
+			return
+		}
+		abortCourseCuradoria(c, "Apenas a curadoria da Casa Civil pode aprovar e publicar cursos")
+	}
+}
+
+// CourseRequestChangesAuthorization guards PUT /courses/:courseId/request-changes.
+// The curation returns any course; the editor only proposes an edit of a
+// published course (published → needs_changes, derived statuses included). A
+// course under review is returned only by the curation.
+func CourseRequestChangesAuthorization(loader courseStatusLoaderFunc) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if CanCurateCourses(c) {
+			c.Next()
+			return
+		}
+
+		status, ok := courseStatusFor(c, loader)
+		if !ok {
+			return
+		}
+		if status.Normalize() == models.StatusCursoPublished {
+			c.Next()
+			return
+		}
+		abortCourseCuradoria(c, "Apenas a curadoria da Casa Civil pode devolver para edição um curso que não está publicado")
+	}
+}
+
+// CourseDeleteAuthorization guards DELETE /courses/:courseId. The curation
+// deletes any course; the editor only deletes a draft (outside the draft stage
+// it proposes the deletion with request-deletion).
+func CourseDeleteAuthorization(loader courseStatusLoaderFunc) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if CanCurateCourses(c) {
+			c.Next()
+			return
+		}
+
+		status, ok := courseStatusFor(c, loader)
+		if !ok {
+			return
+		}
+		if status.Normalize() == models.StatusCursoDraft {
+			c.Next()
+			return
+		}
+		abortCourseCuradoria(c, "Apenas a curadoria da Casa Civil pode excluir um curso fora de rascunho; proponha a exclusão")
+	}
+}
+
+// CourseStatusChangeAuthorization guards PUT /courses/:courseId against a
+// status change. The PUT writes the whole course, status included, without
+// CanTransitionTo, so the curation moves the status as it wants but any other
+// caller must send the status the course already has (compared after
+// Normalize, so legacy and derived values of the same status are the same).
+// The body is restored for the handler.
+func CourseStatusChangeAuthorization(loader courseStatusLoaderFunc) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if CanCurateCourses(c) {
+			c.Next()
+			return
+		}
+
+		raw, err := io.ReadAll(c.Request.Body)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Dados inválidos: " + err.Error()})
+			c.Abort()
+			return
+		}
+		c.Request.Body = io.NopCloser(bytes.NewReader(raw))
+
+		var payload struct {
+			Status models.StatusCurso `json:"status"`
+		}
+		if err := json.Unmarshal(raw, &payload); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Dados inválidos: " + err.Error()})
+			c.Abort()
+			return
+		}
+
+		current, ok := courseStatusFor(c, loader)
+		if !ok {
+			return
+		}
+		if payload.Status.Normalize() == current.Normalize() {
+			c.Next()
+			return
+		}
+		abortCourseCuradoria(c, "Apenas a curadoria da Casa Civil pode mudar o status de um curso pela edição")
 	}
 }
 

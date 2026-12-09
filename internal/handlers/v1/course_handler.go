@@ -345,7 +345,7 @@ func (h *CourseHandler) CreateDraft(c *gin.Context) {
 }
 
 // @Summary      Editar curso
-// @Description  Atualiza um curso existente. Também usado para publicar rascunhos mudando status de "draft" para "opened". Turmas, locais e turma remota que não vierem no payload (ou vierem sem o id) são removidos; se alguma turma removida tiver inscrições, o PUT é recusado com 409 e nada é alterado. Envie o id de cada turma e local que deve ser mantido.
+// @Description  Atualiza um curso existente. Também usado pela curadoria (admin total ou go:cursos:casa_civil) para publicar rascunhos mudando status de "draft" para "opened". Quem não tem a curadoria (o Editor de cursos) só salva o curso sem mudar o status: o status do corpo é comparado com o gravado depois de normalizado (opened, ABERTO e os status derivados valem published) e, se diferir, a resposta é 403 sem gravar nada. Turmas, locais e turma remota que não vierem no payload (ou vierem sem o id) são removidos; se alguma turma removida tiver inscrições, o PUT é recusado com 409 e nada é alterado. Envie o id de cada turma e local que deve ser mantido.
 // @Tags         courses
 // @Accept       json
 // @Produce      json
@@ -353,6 +353,7 @@ func (h *CourseHandler) CreateDraft(c *gin.Context) {
 // @Param        request  body      models.Curso  true  "Dados do curso"
 // @Success      200      {object}  object
 // @Failure      400      {object}  models.ErrorResponse
+// @Failure      403      {object}  models.ErrorResponse  "Mudança de status sem a curadoria (admin total ou go:cursos:casa_civil), ou órgão fora do escopo do Editor"
 // @Failure      404      {object}  models.ErrorResponse
 // @Failure      409      {object}  models.ErrorResponse  "Turma removida (ou local/turma remota removidos) ainda tem inscrições"
 // @Failure      500      {object}  models.ErrorResponse
@@ -993,12 +994,13 @@ func (h *CourseHandler) getByID(c *gin.Context, publicOnly bool) {
 }
 
 // @Summary      Excluir curso
-// @Description  Remove um curso pelo ID
+// @Description  Remove um curso pelo ID. Só a curadoria (admin total ou go:cursos:casa_civil) exclui um curso fora de rascunho; o Editor de cursos só exclui rascunho (draft ou CRIADO) e, nos demais status, recebe 403 sem excluir (a exclusão é solicitada em PUT /api/v1/courses/{courseId}/request-deletion).
 // @Tags         courses
 // @Produce      json
 // @Param        courseId path      int  true  "ID do curso"
 // @Success      200      {object}  object
 // @Failure      400      {object}  models.ErrorResponse
+// @Failure      403      {object}  models.ErrorResponse  "Curso fora de rascunho sem a curadoria (admin total ou go:cursos:casa_civil), ou curso de outra secretaria"
 // @Failure      404      {object}  models.ErrorResponse
 // @Failure      500      {object}  models.ErrorResponse
 // @Router       /api/v1/courses/{courseId} [delete]
