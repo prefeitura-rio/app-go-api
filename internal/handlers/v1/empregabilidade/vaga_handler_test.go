@@ -29,6 +29,9 @@ type mockVagaRepoH struct {
 	habilidades          *empmodels.VagaHabilidadesCompetencias
 	conhecimentosPorArea map[int64][]int64
 	created              *empmodels.Vaga
+	// deleted conta as chamadas a Delete, para provar que uma exclusão barrada
+	// não chega ao repositório (DEV-1039).
+	deleted int
 }
 
 func (m *mockVagaRepoH) Create(_ context.Context, entity *empmodels.Vaga) (uuid.UUID, error) {
@@ -74,6 +77,7 @@ func (m *mockVagaRepoH) UpdateWithAssociations(_ context.Context, entity *empmod
 }
 
 func (m *mockVagaRepoH) Delete(_ context.Context, _ uuid.UUID) error {
+	m.deleted++
 	return m.err
 }
 
@@ -478,6 +482,125 @@ func TestVagaHandler_Delete_ServiceError(t *testing.T) {
 	r.ServeHTTP(w, req)
 	if w.Code == http.StatusOK {
 		t.Error("expected error status")
+	}
+}
+
+// deleteVagaComo dispara DELETE /vagas/{validUUID} com as roles informadas
+// (nenhuma lista de roles quando roles é nil; role ADMIN quando admin é true).
+func deleteVagaComo(vagaRepo *mockVagaRepoH, admin bool, roles []string) *httptest.ResponseRecorder {
+	r := gin.New()
+	r.Use(func(c *gin.Context) {
+		if admin {
+			c.Set(middlewares.UserRoleKey, "ADMIN")
+		}
+		if roles != nil {
+			c.Set(middlewares.UserRolesKey, roles)
+		}
+		c.Next()
+	})
+	svc := services.NewVagaServiceWithInterfaces(vagaRepo, &mockEmpresaRepoForVaga{}, &mockCandidaturaRepoForVaga{})
+	r.DELETE("/vagas/:id", handlers.NewVagaHandler(svc).Delete)
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodDelete, "/vagas/"+validUUID, nil))
+	return w
+}
+
+// Excluir vaga publicada, pausada ou encerrada segue a decisão da DEV-126:
+// admin total, go:empregabilidade:admin ou editor_sem_curadoria. Quem só tem
+// editor_com_curadoria (ou o legado editor) não exclui (DEV-1039).
+func TestVagaHandler_Delete_VagaPublicada_SemCuradoria_Forbidden(t *testing.T) {
+	statuses := []empmodels.StatusVaga{
+		empmodels.StatusVagaPublicadoAtivo,
+		empmodels.StatusVagaPublicadoExpirado,
+		empmodels.StatusVagaCongelada,
+		empmodels.StatusVagaDescontinuada,
+	}
+	callers := map[string][]string{
+		"editor com curadoria": {"go:empregabilidade:editor_com_curadoria"},
+		"editor legado":        {"go:empregabilidade:editor"},
+		"sem nenhuma role":     nil,
+	}
+
+	for _, status := range statuses {
+		for name, roles := range callers {
+			t.Run(string(status)+" "+name, func(t *testing.T) {
+				vagaRepo := &mockVagaRepoH{entity: &empmodels.Vaga{ID: uuid.MustParse(validUUID), Status: status}}
+
+				w := deleteVagaComo(vagaRepo, false, roles)
+
+				if w.Code != http.StatusForbidden {
+					t.Fatalf("expected 403, got %d: %s", w.Code, w.Body.String())
+				}
+				if !strings.Contains(w.Body.String(), middlewares.MsgSemCuradoriaExcluirVagaPublicada) {
+					t.Errorf("expected the curadoria message, got %s", w.Body.String())
+				}
+				if vagaRepo.deleted != 0 {
+					t.Errorf("a exclusão barrada não pode chegar ao repositório (Delete chamado %d vez(es))", vagaRepo.deleted)
+				}
+			})
+		}
+	}
+}
+
+func TestVagaHandler_Delete_VagaPublicada_ComPapelQuePublica_Allowed(t *testing.T) {
+	callers := []struct {
+		name  string
+		admin bool
+		roles []string
+	}{
+		{"ADMIN", true, nil},
+		{"admin de empregabilidade", false, []string{"go:empregabilidade:admin"}},
+		{"editor sem curadoria", false, []string{"go:empregabilidade:editor_sem_curadoria"}},
+		{"com curadoria somado ao sem curadoria", false, []string{"go:empregabilidade:editor_com_curadoria", "go:empregabilidade:editor_sem_curadoria"}},
+	}
+
+	for _, tt := range callers {
+		t.Run(tt.name, func(t *testing.T) {
+			vagaRepo := &mockVagaRepoH{entity: &empmodels.Vaga{ID: uuid.MustParse(validUUID), Status: empmodels.StatusVagaPublicadoAtivo}}
+
+			w := deleteVagaComo(vagaRepo, tt.admin, tt.roles)
+
+			if w.Code != http.StatusOK {
+				t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+			}
+			if vagaRepo.deleted != 1 {
+				t.Errorf("expected one Delete call, got %d", vagaRepo.deleted)
+			}
+		})
+	}
+}
+
+// Rascunho e vaga em aprovação continuam liberados ao editor com curadoria.
+func TestVagaHandler_Delete_VagaNaoPublicada_EditorComCuradoria_Allowed(t *testing.T) {
+	for _, status := range []empmodels.StatusVaga{empmodels.StatusVagaEmEdicao, empmodels.StatusVagaEmAprovacao} {
+		t.Run(string(status), func(t *testing.T) {
+			vagaRepo := &mockVagaRepoH{entity: &empmodels.Vaga{ID: uuid.MustParse(validUUID), Status: status}}
+
+			w := deleteVagaComo(vagaRepo, false, []string{"go:empregabilidade:editor_com_curadoria"})
+
+			if w.Code != http.StatusOK {
+				t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+			}
+			if vagaRepo.deleted != 1 {
+				t.Errorf("expected one Delete call, got %d", vagaRepo.deleted)
+			}
+		})
+	}
+}
+
+// Sem conseguir ler o estado da vaga, quem não publica não exclui: a falha
+// vira erro, nunca exclusão às cegas.
+func TestVagaHandler_Delete_EditorComCuradoria_GetByIDError_NaoExclui(t *testing.T) {
+	vagaRepo := &mockVagaRepoH{err: errTest}
+
+	w := deleteVagaComo(vagaRepo, false, []string{"go:empregabilidade:editor_com_curadoria"})
+
+	if w.Code != http.StatusInternalServerError {
+		t.Fatalf("expected 500, got %d: %s", w.Code, w.Body.String())
+	}
+	if vagaRepo.deleted != 0 {
+		t.Errorf("Delete não pode ser chamado quando o estado da vaga não foi lido (%d chamada(s))", vagaRepo.deleted)
 	}
 }
 

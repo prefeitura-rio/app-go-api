@@ -128,18 +128,24 @@ func TestRegisterEmpregabilidadeRoutes_CandidaturasGestao_Authorization(t *testi
 	vagaID := "66666666-6666-4666-8666-666666666666"
 	etapaID := "77777777-7777-4777-8777-777777777777"
 
+	// aprovacao marca as rotas que aprovam a candidatura: além da gestão, exigem
+	// o perfil que aprova (admin, go:empregabilidade:admin ou editor_sem_curadoria,
+	// DEV-1039). A matriz completa dessa regra está em routes_emp_curadoria_test.go.
 	routes := []struct {
-		method string
-		path   string
-		body   string
+		method    string
+		path      string
+		body      string
+		aprovacao bool
 	}{
-		{http.MethodGet, base, ""},
-		{http.MethodPut, base + "/bulk-status", `{"cpfs":["00000000000"],"vaga_id":"` + vagaID + `","status":"aprovada"}`},
-		{http.MethodPut, base + "/bulk-etapa", `{"cpfs":["00000000000"],"vaga_id":"` + vagaID + `","id_etapa":"` + etapaID + `"}`},
-		{http.MethodPut, base + "/" + id + "/status", `{"status":"aprovada"}`},
-		{http.MethodPut, base + "/" + id + "/approve", ""},
-		{http.MethodPut, base + "/" + id + "/reject", ""},
-		{http.MethodPut, base + "/" + id + "/etapa", `{"id_etapa_atual":"` + etapaID + `"}`},
+		{http.MethodGet, base, "", false},
+		{http.MethodPut, base + "/bulk-status", `{"cpfs":["00000000000"],"vaga_id":"` + vagaID + `","status":"aprovada"}`, true},
+		{http.MethodPut, base + "/bulk-status", `{"cpfs":["00000000000"],"vaga_id":"` + vagaID + `","status":"reprovada"}`, false},
+		{http.MethodPut, base + "/bulk-etapa", `{"cpfs":["00000000000"],"vaga_id":"` + vagaID + `","id_etapa":"` + etapaID + `"}`, false},
+		{http.MethodPut, base + "/" + id + "/status", `{"status":"aprovada"}`, true},
+		{http.MethodPut, base + "/" + id + "/status", `{"status":"reprovada"}`, false},
+		{http.MethodPut, base + "/" + id + "/approve", "", true},
+		{http.MethodPut, base + "/" + id + "/reject", "", false},
+		{http.MethodPut, base + "/" + id + "/etapa", `{"id_etapa_atual":"` + etapaID + `"}`, false},
 	}
 
 	callers := []struct {
@@ -149,29 +155,36 @@ func TestRegisterEmpregabilidadeRoutes_CandidaturasGestao_Authorization(t *testi
 		roles       []string
 		orgaoID     string
 		allowed     bool
+		// aprova diz se o chamador também pode aprovar candidatura.
+		aprova bool
 	}{
-		{"sem role, RBAC desligado", false, "USER", nil, "", false},
-		{"sem role, RBAC ligado", true, "USER", nil, "", false},
-		{"editor de cursos com órgão, RBAC desligado", false, "USER", []string{"go:cursos:editor"}, "orgao-1", false},
-		{"editor de cursos com órgão, RBAC ligado", true, "USER", []string{"go:cursos:editor"}, "orgao-1", false},
-		{"admin de cursos, RBAC desligado", false, "USER", []string{"go:cursos:admin"}, "", false},
-		{"admin de serviços, RBAC desligado", false, "USER", []string{"busca:services:admin"}, "", false},
-		{"admin do banco de currículos, RBAC desligado", false, "USER", []string{"go:curriculos:admin"}, "", false},
-		{"role desconhecida de empregabilidade, RBAC desligado", false, "USER", []string{"go:empregabilidade:leitor"}, "orgao-1", false},
-		{"ADMIN, RBAC desligado", false, "ADMIN", []string{"go:admin"}, "", true},
-		{"ADMIN, RBAC ligado", true, "ADMIN", []string{"go:admin"}, "", true},
-		{"admin de empregabilidade, RBAC desligado", false, "USER", []string{"go:empregabilidade:admin"}, "", true},
-		{"admin de empregabilidade, RBAC ligado", true, "USER", []string{"go:empregabilidade:admin"}, "", true},
-		{"editor de empregabilidade sem órgão, RBAC desligado", false, "USER", []string{"go:empregabilidade:editor"}, "", true},
-		{"editor sem curadoria sem órgão, RBAC desligado", false, "USER", []string{"go:empregabilidade:editor_sem_curadoria"}, "", true},
-		{"editor com curadoria sem órgão, RBAC desligado", false, "USER", []string{"go:empregabilidade:editor_com_curadoria"}, "", true},
-		{"editor de empregabilidade sem órgão, RBAC ligado", true, "USER", []string{"go:empregabilidade:editor"}, "", false},
-		{"editor com curadoria com órgão, RBAC ligado", true, "USER", []string{"go:empregabilidade:editor_com_curadoria"}, "orgao-1", true},
+		{"sem role, RBAC desligado", false, "USER", nil, "", false, false},
+		{"sem role, RBAC ligado", true, "USER", nil, "", false, false},
+		{"editor de cursos com órgão, RBAC desligado", false, "USER", []string{"go:cursos:editor"}, "orgao-1", false, false},
+		{"editor de cursos com órgão, RBAC ligado", true, "USER", []string{"go:cursos:editor"}, "orgao-1", false, false},
+		{"admin de cursos, RBAC desligado", false, "USER", []string{"go:cursos:admin"}, "", false, false},
+		{"admin de serviços, RBAC desligado", false, "USER", []string{"busca:services:admin"}, "", false, false},
+		{"admin do banco de currículos, RBAC desligado", false, "USER", []string{"go:curriculos:admin"}, "", false, false},
+		{"role desconhecida de empregabilidade, RBAC desligado", false, "USER", []string{"go:empregabilidade:leitor"}, "orgao-1", false, false},
+		{"ADMIN, RBAC desligado", false, "ADMIN", []string{"go:admin"}, "", true, true},
+		{"ADMIN, RBAC ligado", true, "ADMIN", []string{"go:admin"}, "", true, true},
+		{"admin de empregabilidade, RBAC desligado", false, "USER", []string{"go:empregabilidade:admin"}, "", true, true},
+		{"admin de empregabilidade, RBAC ligado", true, "USER", []string{"go:empregabilidade:admin"}, "", true, true},
+		{"editor de empregabilidade sem órgão, RBAC desligado", false, "USER", []string{"go:empregabilidade:editor"}, "", true, false},
+		{"editor sem curadoria sem órgão, RBAC desligado", false, "USER", []string{"go:empregabilidade:editor_sem_curadoria"}, "", true, true},
+		{"editor com curadoria sem órgão, RBAC desligado", false, "USER", []string{"go:empregabilidade:editor_com_curadoria"}, "", true, false},
+		{"editor de empregabilidade sem órgão, RBAC ligado", true, "USER", []string{"go:empregabilidade:editor"}, "", false, false},
+		{"editor com curadoria com órgão, RBAC ligado", true, "USER", []string{"go:empregabilidade:editor_com_curadoria"}, "orgao-1", true, false},
+		{"editor sem curadoria com órgão, RBAC ligado", true, "USER", []string{"go:empregabilidade:editor_sem_curadoria"}, "orgao-1", true, true},
 	}
 
 	for _, rt := range routes {
 		for _, tt := range callers {
-			t.Run(rt.method+" "+strings.TrimPrefix(rt.path, base)+" "+tt.name, func(t *testing.T) {
+			rota := rt.method + " " + strings.TrimPrefix(rt.path, base)
+			if rt.aprovacao {
+				rota += " (aprova)"
+			}
+			t.Run(rota+" "+tt.name, func(t *testing.T) {
 				repo := &candidaturaRepoStub{}
 				app := createMockAppContainer()
 				app.EmpCandidaturaHandler = empHandlers.NewCandidaturaHandler(
@@ -190,7 +203,7 @@ func TestRegisterEmpregabilidadeRoutes_CandidaturasGestao_Authorization(t *testi
 				w := httptest.NewRecorder()
 				router.ServeHTTP(w, req)
 
-				if tt.allowed {
+				if tt.allowed && (!rt.aprovacao || tt.aprova) {
 					assert.NotEqual(t, http.StatusForbidden, w.Code, w.Body.String())
 					assert.Positive(t, repo.calls, "chamador autorizado tem de chegar ao repositório")
 				} else {

@@ -259,7 +259,9 @@ func TestCandidaturaHandler_EscritaPorID_AplicaEscopoDeOrgao(t *testing.T) {
 		path string
 		body func(cand *empmodels.Candidatura) string
 	}{
-		{"status", "/status", func(*empmodels.Candidatura) string { return `{"status":"aprovada"}` }},
+		// reprovada: aprovar exige também o perfil que aprova (DEV-1039), que não é o
+		// que este teste de escopo exercita.
+		{"status", "/status", func(*empmodels.Candidatura) string { return `{"status":"reprovada"}` }},
 		{"approve", "/approve", func(*empmodels.Candidatura) string { return "" }},
 		{"reject", "/reject", func(*empmodels.Candidatura) string { return "" }},
 		{"etapa", "/etapa", func(cand *empmodels.Candidatura) string {
@@ -317,8 +319,10 @@ func TestCandidaturaHandler_EscritaEmLote_AplicaEscopoDeOrgao(t *testing.T) {
 		path string
 		body func(vagaID, etapaID string) string
 	}{
+		// reprovada: aprovar exige também o perfil que aprova (DEV-1039), que não é o
+		// que este teste de escopo exercita.
 		{"bulk-status", "/candidaturas/bulk-status", func(v, _ string) string {
-			return `{"cpfs":["99999999999"],"vaga_id":"` + v + `","status":"aprovada"}`
+			return `{"cpfs":["99999999999"],"vaga_id":"` + v + `","status":"reprovada"}`
 		}},
 		{"bulk-etapa", "/candidaturas/bulk-etapa", func(v, e string) string {
 			return `{"cpfs":["99999999999"],"vaga_id":"` + v + `","id_etapa":"` + e + `"}`
@@ -367,7 +371,7 @@ func TestCandidaturaHandler_EscritaEmLote_VagaInexistente_404(t *testing.T) {
 	r := newScopeRouter(t, repo, &mockVagaForCandidaturaH{}, editorOrgao1)
 
 	w := doRequest(r, http.MethodPut, "/candidaturas/bulk-status",
-		`{"cpfs":["99999999999"],"vaga_id":"`+uuid.New().String()+`","status":"aprovada"}`)
+		`{"cpfs":["99999999999"],"vaga_id":"`+uuid.New().String()+`","status":"reprovada"}`)
 
 	assert.Equal(t, http.StatusNotFound, w.Code, w.Body.String())
 	assert.Equal(t, 0, repo.bulkWrites)
