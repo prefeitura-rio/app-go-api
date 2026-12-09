@@ -24,9 +24,9 @@ import (
 // go:empregabilidade:editor_sem_curadoria. Quem só tem editor_com_curadoria (ou
 // o legado editor) recebe 403 sem escrita; os papéis somam.
 
-// curadoriaCaller é um perfil de chamador das rotas protegidas pela curadoria.
+// empCuradoriaCaller é um perfil de chamador das rotas protegidas pela curadoria.
 // libera diz se o perfil publica vaga e aprova candidatura.
-type curadoriaCaller struct {
+type empCuradoriaCaller struct {
 	name    string
 	role    string
 	roles   []string
@@ -34,18 +34,18 @@ type curadoriaCaller struct {
 	orgaoID string
 }
 
-const curadoriaOrgao = "orgao-a"
+const empCuradoriaOrgao = "orgao-a"
 
-var curadoriaCallers = []curadoriaCaller{
-	{"editor com curadoria", "USER", []string{"go:empregabilidade:editor_com_curadoria"}, false, curadoriaOrgao},
-	{"editor legado", "USER", []string{"go:empregabilidade:editor"}, false, curadoriaOrgao},
-	{"editor com curadoria e legado", "USER", []string{"go:empregabilidade:editor_com_curadoria", "go:empregabilidade:editor"}, false, curadoriaOrgao},
-	{"editor de cursos com órgão", "USER", []string{"go:cursos:editor"}, false, curadoriaOrgao},
+var empCuradoriaCallers = []empCuradoriaCaller{
+	{"editor com curadoria", "USER", []string{"go:empregabilidade:editor_com_curadoria"}, false, empCuradoriaOrgao},
+	{"editor legado", "USER", []string{"go:empregabilidade:editor"}, false, empCuradoriaOrgao},
+	{"editor com curadoria e legado", "USER", []string{"go:empregabilidade:editor_com_curadoria", "go:empregabilidade:editor"}, false, empCuradoriaOrgao},
+	{"editor de cursos com órgão", "USER", []string{"go:cursos:editor"}, false, empCuradoriaOrgao},
 	{"cidadão sem role", "USER", nil, false, ""},
-	{"editor sem curadoria", "USER", []string{"go:empregabilidade:editor_sem_curadoria"}, true, curadoriaOrgao},
+	{"editor sem curadoria", "USER", []string{"go:empregabilidade:editor_sem_curadoria"}, true, empCuradoriaOrgao},
 	{"admin de empregabilidade", "USER", []string{"go:empregabilidade:admin"}, true, ""},
 	{"ADMIN", "ADMIN", []string{"go:admin"}, true, ""},
-	{"com curadoria somado ao sem curadoria", "USER", []string{"go:empregabilidade:editor_com_curadoria", "go:empregabilidade:editor_sem_curadoria"}, true, curadoriaOrgao},
+	{"com curadoria somado ao sem curadoria", "USER", []string{"go:empregabilidade:editor_com_curadoria", "go:empregabilidade:editor_sem_curadoria"}, true, empCuradoriaOrgao},
 	{"com curadoria somado ao admin de empregabilidade", "USER", []string{"go:empregabilidade:editor_com_curadoria", "go:empregabilidade:admin"}, true, ""},
 }
 
@@ -105,10 +105,10 @@ func (s candidaturasDaVagaStub) BulkRestoreStatusByVagaID(_ context.Context, _ u
 	return nil
 }
 
-func serveVagaCuradoria(t *testing.T, tt curadoriaCaller, rbacEnabled bool, status empModels.StatusVaga, method, path string) (*httptest.ResponseRecorder, *vagaCuradoriaRepoStub) {
+func serveVagaCuradoria(t *testing.T, tt empCuradoriaCaller, rbacEnabled bool, status empModels.StatusVaga, method, path string) (*httptest.ResponseRecorder, *vagaCuradoriaRepoStub) {
 	t.Helper()
 	vagaID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
-	repo := &vagaCuradoriaRepoStub{vaga: &empModels.Vaga{ID: vagaID, Titulo: "Vaga", IDOrgaoParceiro: curadoriaOrgao, Status: status}}
+	repo := &vagaCuradoriaRepoStub{vaga: &empModels.Vaga{ID: vagaID, Titulo: "Vaga", IDOrgaoParceiro: empCuradoriaOrgao, Status: status}}
 	svc := empServices.NewVagaServiceWithInterfaces(repo, nil, candidaturasDaVagaStub{repo: repo})
 
 	router := gin.New()
@@ -145,7 +145,7 @@ func TestRegisterEmpregabilidadeRoutes_VagaTransicoes_Curadoria(t *testing.T) {
 
 	for _, rt := range routes {
 		for _, rbac := range []bool{true, false} {
-			for _, tt := range curadoriaCallers {
+			for _, tt := range empCuradoriaCallers {
 				name := rt.name + " " + tt.name
 				if rbac {
 					name += ", RBAC ligado"
@@ -199,7 +199,7 @@ func TestRegisterEmpregabilidadeRoutes_VagaDelete_Curadoria(t *testing.T) {
 
 	for _, st := range statuses {
 		for _, rbac := range []bool{true, false} {
-			for _, tt := range curadoriaCallers {
+			for _, tt := range empCuradoriaCallers {
 				if !st.publicada && !empregabilidade[tt.name] {
 					continue
 				}
@@ -234,7 +234,7 @@ func TestRegisterEmpregabilidadeRoutes_VagaDelete_Curadoria(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 // candidaturaCuradoriaRepoStub devolve uma candidatura enviada de vaga do órgão
-// curadoriaOrgao e guarda o último status gravado.
+// empCuradoriaOrgao e guarda o último status gravado.
 type candidaturaCuradoriaRepoStub struct {
 	candidaturaRepoStub
 	writes []empModels.StatusCandidatura
@@ -245,7 +245,7 @@ func (s *candidaturaCuradoriaRepoStub) candidatura() *empModels.Candidatura {
 		ID:     uuid.MustParse("55555555-5555-4555-8555-555555555555"),
 		CPF:    "00000000000",
 		Status: empModels.StatusCandidaturaEnviada,
-		Vaga:   &empModels.Vaga{IDOrgaoParceiro: curadoriaOrgao},
+		Vaga:   &empModels.Vaga{IDOrgaoParceiro: empCuradoriaOrgao},
 	}
 }
 
@@ -267,14 +267,14 @@ func (s *candidaturaCuradoriaRepoStub) BulkUpdateStatus(_ context.Context, _ uui
 	return empRepository.BulkUpdateResult{Updated: len(cpfs)}, nil
 }
 
-// candidaturaVagaCuradoriaStub devolve a vaga do órgão curadoriaOrgao.
+// candidaturaVagaCuradoriaStub devolve a vaga do órgão empCuradoriaOrgao.
 type candidaturaVagaCuradoriaStub struct{}
 
 func (candidaturaVagaCuradoriaStub) GetByID(_ context.Context, id uuid.UUID) (*empModels.Vaga, error) {
-	return &empModels.Vaga{ID: id, IDOrgaoParceiro: curadoriaOrgao, Status: empModels.StatusVagaPublicadoAtivo}, nil
+	return &empModels.Vaga{ID: id, IDOrgaoParceiro: empCuradoriaOrgao, Status: empModels.StatusVagaPublicadoAtivo}, nil
 }
 
-func serveCandidaturaCuradoria(t *testing.T, tt curadoriaCaller, rbacEnabled bool, method, path, body string) (*httptest.ResponseRecorder, *candidaturaCuradoriaRepoStub) {
+func serveCandidaturaCuradoria(t *testing.T, tt empCuradoriaCaller, rbacEnabled bool, method, path, body string) (*httptest.ResponseRecorder, *candidaturaCuradoriaRepoStub) {
 	t.Helper()
 	repo := &candidaturaCuradoriaRepoStub{}
 	app := createMockAppContainer()
@@ -315,7 +315,7 @@ func TestRegisterEmpregabilidadeRoutes_CandidaturaAprovacao_Curadoria(t *testing
 
 	for _, rt := range routes {
 		for _, rbac := range []bool{true, false} {
-			for _, tt := range curadoriaCallers {
+			for _, tt := range empCuradoriaCallers {
 				name := rt.name + " " + tt.name
 				if rbac {
 					name += ", RBAC ligado"
@@ -348,10 +348,10 @@ func TestRegisterEmpregabilidadeRoutes_Curadoria_AcoesQueContinuamLiberadas(t *t
 	const base = "/api/v1/empregabilidade/candidaturas"
 	id := "55555555-5555-4555-8555-555555555555"
 	vagaID := "66666666-6666-4666-8666-666666666666"
-	editor := curadoriaCaller{"editor com curadoria", "USER", []string{"go:empregabilidade:editor_com_curadoria"}, false, curadoriaOrgao}
-	legado := curadoriaCaller{"editor legado", "USER", []string{"go:empregabilidade:editor"}, false, curadoriaOrgao}
+	editor := empCuradoriaCaller{"editor com curadoria", "USER", []string{"go:empregabilidade:editor_com_curadoria"}, false, empCuradoriaOrgao}
+	legado := empCuradoriaCaller{"editor legado", "USER", []string{"go:empregabilidade:editor"}, false, empCuradoriaOrgao}
 
-	for _, tt := range []curadoriaCaller{editor, legado} {
+	for _, tt := range []empCuradoriaCaller{editor, legado} {
 		for _, rbac := range []bool{true, false} {
 			nome := tt.name + ", RBAC desligado"
 			if rbac {
