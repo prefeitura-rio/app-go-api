@@ -267,10 +267,7 @@ func (h *VagaHandler) Update(c *gin.Context) {
 	// só ativo em dev/test). Já a regra de "quem pode editar vaga publicada"
 	// depende do status da vaga — algo que o gateway Heimdall não conhece —, então
 	// precisa ser aplicada aqui no handler, em qualquer ambiente.
-	canEditPublished := middlewares.IsAdmin(c) ||
-		middlewares.HasRole(c, "go:empregabilidade:admin") ||
-		middlewares.HasRole(c, "go:empregabilidade:editor_sem_curadoria")
-	if existing.Status.IsPublished() && !canEditPublished {
+	if existing.Status.IsPublished() && !middlewares.CanPublishVaga(c) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Apenas administradores, empregabilidade:admin ou editor_sem_curadoria podem editar vagas publicadas"})
 		return
 	}
@@ -308,12 +305,13 @@ func (h *VagaHandler) Update(c *gin.Context) {
 }
 
 // @Summary      Excluir vaga
-// @Description  Remove uma vaga pelo ID
+// @Description  Remove uma vaga pelo ID. Vaga publicada, pausada, encerrada ou expirada só é excluída por admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem excluir. Rascunho e vaga em aprovação seguem liberados ao editor do órgão.
 // @Tags         empregabilidade-vagas
 // @Produce      json
 // @Param        id   path      string  true  "ID da vaga"
 // @Success      200  {object}  map[string]string
 // @Failure      400  {object}  map[string]string
+// @Failure      403  {object}  map[string]string
 // @Failure      500  {object}  map[string]string
 // @Router       /api/v1/empregabilidade/vagas/{id} [delete]
 func (h *VagaHandler) Delete(c *gin.Context) {
@@ -321,6 +319,22 @@ func (h *VagaHandler) Delete(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "ID inválido"})
 		return
+	}
+
+	// A regra depende do status da vaga, que o gateway Heimdall não conhece:
+	// aplicada aqui, em qualquer ambiente, como a edição de vaga publicada
+	// (Update). Quem publica exclui sem a leitura extra; quem não publica só
+	// exclui o que ainda não foi publicado (DEV-1039).
+	if !middlewares.CanPublishVaga(c) {
+		existing, err := h.service.GetByID(c.Request.Context(), id)
+		if err != nil {
+			response.RespondError(c, err)
+			return
+		}
+		if existing != nil && existing.Status.IsPublished() {
+			c.JSON(http.StatusForbidden, gin.H{"error": middlewares.MsgSemCuradoriaExcluirVagaPublicada})
+			return
+		}
 	}
 
 	if err := h.service.Delete(c.Request.Context(), id); err != nil {
@@ -385,11 +399,13 @@ func (h *VagaHandler) SendToApproval(c *gin.Context) {
 
 // @Summary      Publicar vaga
 // @Description  Publica uma vaga em edição ou em aprovação. Exige ao menos uma área de atuação, ao menos um conhecimento em cada área e ao menos um comportamento ou atitude: sem eles retorna 400 com o erro de cada campo em "fields" (areas_atuacao, areas_atuacao.conhecimento_ids, comportamento_atitudes_ids).
+// @Description  Exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga.
 // @Tags         empregabilidade-vagas
 // @Produce      json
 // @Param        id   path      string  true  "ID da vaga"
 // @Success      200  {object}  map[string]string
 // @Failure      400  {object}  response.ErrorWithFields
+// @Failure      403  {object}  map[string]string
 // @Failure      404  {object}  map[string]string
 // @Failure      409  {object}  map[string]string
 // @Failure      500  {object}  map[string]string
@@ -523,11 +539,13 @@ func (h *VagaHandler) UpdateIdiomasRequisito(c *gin.Context) {
 
 // @Summary      Congelar vaga
 // @Description  Congela uma vaga publicada e atualiza o status de todas as candidaturas vinculadas para vaga_congelada
+// @Description  Exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga.
 // @Tags         empregabilidade-vagas
 // @Produce      json
 // @Param        id   path      string  true  "ID da vaga"
 // @Success      200  {object}  map[string]string
 // @Failure      400  {object}  map[string]string
+// @Failure      403  {object}  map[string]string
 // @Failure      404  {object}  map[string]string
 // @Failure      409  {object}  map[string]string
 // @Failure      500  {object}  map[string]string
@@ -549,11 +567,13 @@ func (h *VagaHandler) Freeze(c *gin.Context) {
 
 // @Summary      Descongelar vaga
 // @Description  Descongela uma vaga congelada e restaura o status anterior das candidaturas
+// @Description  Exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga.
 // @Tags         empregabilidade-vagas
 // @Produce      json
 // @Param        id   path      string  true  "ID da vaga"
 // @Success      200  {object}  map[string]string
 // @Failure      400  {object}  map[string]string
+// @Failure      403  {object}  map[string]string
 // @Failure      404  {object}  map[string]string
 // @Failure      409  {object}  map[string]string
 // @Failure      500  {object}  map[string]string
@@ -575,11 +595,13 @@ func (h *VagaHandler) Unfreeze(c *gin.Context) {
 
 // @Summary      Descontinuar vaga
 // @Description  Descontinua uma vaga publicada ou congelada e atualiza o status de todas as candidaturas para vaga_descontinuada
+// @Description  Exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga.
 // @Tags         empregabilidade-vagas
 // @Produce      json
 // @Param        id   path      string  true  "ID da vaga"
 // @Success      200  {object}  map[string]string
 // @Failure      400  {object}  map[string]string
+// @Failure      403  {object}  map[string]string
 // @Failure      404  {object}  map[string]string
 // @Failure      409  {object}  map[string]string
 // @Failure      500  {object}  map[string]string
@@ -601,11 +623,13 @@ func (h *VagaHandler) Discontinue(c *gin.Context) {
 
 // @Summary      Reativar vaga
 // @Description  Reativa uma vaga descontinuada e restaura o status anterior das candidaturas
+// @Description  Exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a vaga.
 // @Tags         empregabilidade-vagas
 // @Produce      json
 // @Param        id   path      string  true  "ID da vaga"
 // @Success      200  {object}  map[string]string
 // @Failure      400  {object}  map[string]string
+// @Failure      403  {object}  map[string]string
 // @Failure      404  {object}  map[string]string
 // @Failure      409  {object}  map[string]string
 // @Failure      500  {object}  map[string]string

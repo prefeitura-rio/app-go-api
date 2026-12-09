@@ -63,6 +63,12 @@ func registerEmpregabilidadeRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.
 	vagaOwnership := rbacMiddleware(cfg.App.RBACEnabled, middlewares.VagaOwnershipCheck(vagaLoader))
 	vagaReadOwnership := rbacMiddleware(cfg.App.RBACEnabled, middlewares.VagaReadOwnershipCheck(vagaLoader))
 
+	// Curadoria (DEV-126, DEV-1039): publicar, pausar, retomar, encerrar e
+	// reativar vaga exigem admin, go:empregabilidade:admin ou editor_sem_curadoria.
+	// Fora do rbacMiddleware de propósito: a regra não depende do escopo de órgão
+	// e vale em qualquer ambiente, como a edição de vaga publicada (VagaHandler.Update).
+	vagaPublicacao := middlewares.VagaPublicacaoAuthorization()
+
 	// Vagas
 	empVagas := emp.Group("/vagas")
 	{
@@ -74,11 +80,11 @@ func registerEmpregabilidadeRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.
 		empVagas.DELETE("/:id", vagaAuth, vagaOwnership, app.EmpVagaHandler.Delete)
 		empVagas.PUT("/:id/send-to-draft", vagaAuth, vagaOwnership, app.EmpVagaHandler.SendToDraft)
 		empVagas.PUT("/:id/send-to-approval", vagaAuth, vagaOwnership, app.EmpVagaHandler.SendToApproval)
-		empVagas.PUT("/:id/publish", vagaAuth, vagaOwnership, app.EmpVagaHandler.Publish)
-		empVagas.PUT("/:id/freeze", vagaAuth, vagaOwnership, app.EmpVagaHandler.Freeze)
-		empVagas.PUT("/:id/unfreeze", vagaAuth, vagaOwnership, app.EmpVagaHandler.Unfreeze)
-		empVagas.PUT("/:id/discontinue", vagaAuth, vagaOwnership, app.EmpVagaHandler.Discontinue)
-		empVagas.PUT("/:id/reactivate", vagaAuth, vagaOwnership, app.EmpVagaHandler.Reactivate)
+		empVagas.PUT("/:id/publish", vagaPublicacao, vagaAuth, vagaOwnership, app.EmpVagaHandler.Publish)
+		empVagas.PUT("/:id/freeze", vagaPublicacao, vagaAuth, vagaOwnership, app.EmpVagaHandler.Freeze)
+		empVagas.PUT("/:id/unfreeze", vagaPublicacao, vagaAuth, vagaOwnership, app.EmpVagaHandler.Unfreeze)
+		empVagas.PUT("/:id/discontinue", vagaPublicacao, vagaAuth, vagaOwnership, app.EmpVagaHandler.Discontinue)
+		empVagas.PUT("/:id/reactivate", vagaPublicacao, vagaAuth, vagaOwnership, app.EmpVagaHandler.Reactivate)
 		empVagas.PUT("/:id/tipos-pcd", vagaAuth, vagaOwnership, app.EmpVagaHandler.UpdateTiposPCD)
 		empVagas.PUT("/:id/zonas", vagaAuth, vagaOwnership, app.EmpVagaHandler.UpdateZonas)
 		empVagas.PUT("/:id/idiomas-requisito", vagaAuth, vagaOwnership, app.EmpVagaHandler.UpdateIdiomasRequisito)
@@ -96,6 +102,11 @@ func registerEmpregabilidadeRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.
 	// vagaListFilter restringe o editor às candidaturas de vagas desse escopo
 	// (DEV-517).
 	candidaturaGestaoAuth := middlewares.CandidaturaGestaoAuthorization()
+	// Aprovar candidatura exige admin, go:empregabilidade:admin ou
+	// editor_sem_curadoria (DEV-126, DEV-1039), em qualquer ambiente. /status e
+	// /bulk-status conferem a mesma regra no handler, quando o status pedido é
+	// aprovada.
+	candidaturaAprovacaoAuth := middlewares.CandidaturaAprovacaoAuthorization()
 	empCandidaturas := emp.Group("/candidaturas")
 	{
 		empCandidaturas.POST("", app.EmpCandidaturaHandler.Create)
@@ -108,7 +119,7 @@ func registerEmpregabilidadeRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.
 		empCandidaturas.PUT("/:id", app.EmpCandidaturaHandler.Update)
 		empCandidaturas.DELETE("/:id", app.EmpCandidaturaHandler.Delete)
 		empCandidaturas.PUT("/:id/status", candidaturaGestaoAuth, vagaAuth, vagaListFilter, app.EmpCandidaturaHandler.UpdateStatus)
-		empCandidaturas.PUT("/:id/approve", candidaturaGestaoAuth, vagaAuth, vagaListFilter, app.EmpCandidaturaHandler.Approve)
+		empCandidaturas.PUT("/:id/approve", candidaturaGestaoAuth, candidaturaAprovacaoAuth, vagaAuth, vagaListFilter, app.EmpCandidaturaHandler.Approve)
 		empCandidaturas.PUT("/:id/reject", candidaturaGestaoAuth, vagaAuth, vagaListFilter, app.EmpCandidaturaHandler.Reject)
 		empCandidaturas.PUT("/:id/etapa", candidaturaGestaoAuth, vagaAuth, vagaListFilter, app.EmpCandidaturaHandler.UpdateEtapa)
 	}

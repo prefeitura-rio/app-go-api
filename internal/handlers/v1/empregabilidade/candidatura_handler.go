@@ -460,7 +460,7 @@ type UpdateStatusRequest struct {
 }
 
 // @Summary      Atualizar status da candidatura
-// @Description  Atualiza o status de uma candidatura
+// @Description  Atualiza o status de uma candidatura. Com status aprovada exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a candidatura. Os demais status seguem liberados ao editor do órgão.
 // @Tags         empregabilidade-candidaturas
 // @Accept       json
 // @Produce      json
@@ -484,6 +484,10 @@ func (h *CandidaturaHandler) UpdateStatus(c *gin.Context) {
 		return
 	}
 
+	if request.Status == empregabilidade.StatusCandidaturaAprovada && !exigirPodeAprovar(c) {
+		return
+	}
+
 	if !h.exigirCandidaturaNoEscopo(c, id) {
 		return
 	}
@@ -497,7 +501,7 @@ func (h *CandidaturaHandler) UpdateStatus(c *gin.Context) {
 }
 
 // @Summary      Aprovar candidatura
-// @Description  Aprova uma candidatura
+// @Description  Aprova uma candidatura. Exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar a candidatura.
 // @Tags         empregabilidade-candidaturas
 // @Produce      json
 // @Param        id   path      string  true  "ID da candidatura"
@@ -561,7 +565,7 @@ type BulkUpdateStatusRequest struct {
 }
 
 // @Summary      Atualizar status de candidaturas em lote
-// @Description  Atualiza o status de múltiplas candidaturas de uma vaga identificadas por lista de CPFs
+// @Description  Atualiza o status de múltiplas candidaturas de uma vaga identificadas por lista de CPFs. Com status aprovada exige admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria (os papéis somam): quem só tem go:empregabilidade:editor_com_curadoria (ou o legado go:empregabilidade:editor) recebe 403 sem alterar nenhuma candidatura. Os demais status seguem liberados ao editor do órgão.
 // @Tags         empregabilidade-candidaturas
 // @Accept       json
 // @Produce      json
@@ -575,6 +579,10 @@ func (h *CandidaturaHandler) BulkUpdateStatus(c *gin.Context) {
 	var request BulkUpdateStatusRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
 		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	if request.Status == empregabilidade.StatusCandidaturaAprovada && !exigirPodeAprovar(c) {
 		return
 	}
 
@@ -674,6 +682,20 @@ func (h *CandidaturaHandler) UpdateEtapa(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Etapa atualizada com sucesso"})
+}
+
+// exigirPodeAprovar barra, com 403, quem não pode aprovar candidatura (DEV-1039):
+// só admin, go:empregabilidade:admin ou go:empregabilidade:editor_sem_curadoria.
+// Vale em qualquer ambiente. A rota /approve é protegida pelo middleware
+// CandidaturaAprovacaoAuthorization; /status e /bulk-status só aprovam quando o
+// corpo pede o status aprovada, então conferem aqui. Responde e devolve false
+// quando barra.
+func exigirPodeAprovar(c *gin.Context) bool {
+	if middlewares.CanApproveCandidatura(c) {
+		return true
+	}
+	c.JSON(http.StatusForbidden, gin.H{"error": middlewares.MsgSemCuradoriaAprovarCandidatura})
+	return false
 }
 
 // orgaoNoEscopo reporta se o órgão parceiro está no escopo que VagaListFilter
