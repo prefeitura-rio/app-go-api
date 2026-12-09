@@ -127,6 +127,27 @@ func TestCourseApprovalAuthorization_OnlyCuradoria(t *testing.T) {
 	}
 }
 
+// ---------- create (curso criado já publicado) ----------
+
+// POST /courses grava o curso com status opened (publicado), sem passar pela
+// revisão: só a curadoria o cria (DEV-1066). O Editor, o cidadão e os perfis de
+// outros módulos recebem 403 sem chegar ao handler.
+func TestCourseCreateAuthorization_OnlyCuradoria(t *testing.T) {
+	for _, tt := range curadoriaCallers {
+		t.Run(tt.name, func(t *testing.T) {
+			w, reached := serveCuradoria(t, tt, middlewares.CourseCreateAuthorization(), http.MethodPost, "/courses/1", `{"title":"Curso QA"}`)
+			if tt.curator {
+				assert.Equal(t, http.StatusOK, w.Code, w.Body.String())
+				assert.Equal(t, 1, reached)
+				return
+			}
+			assert.Equal(t, http.StatusForbidden, w.Code, w.Body.String())
+			assert.Contains(t, w.Body.String(), "curadoria")
+			assert.Equal(t, 0, reached, "quem não tem a curadoria não pode chegar ao handler")
+		})
+	}
+}
+
 // ---------- request-changes ----------
 
 func TestCourseRequestChangesAuthorization(t *testing.T) {

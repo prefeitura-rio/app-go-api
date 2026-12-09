@@ -41,13 +41,20 @@ func (s *curadoriaRepoStub) GetByID(_ context.Context, _ int) (*models.Curso, er
 // curadoriaSvcStub atende os handlers e conta as escritas.
 type curadoriaSvcStub struct {
 	cursoServiceNil
-	curso  *models.Curso
-	writes map[string]int
+	curso   *models.Curso
+	writes  map[string]int
+	created []models.Curso
 }
 
 func (s *curadoriaSvcStub) GetByID(_ context.Context, _ int) (*models.Curso, error) {
 	c := *s.curso
 	return &c, nil
+}
+
+func (s *curadoriaSvcStub) Create(_ context.Context, curso *models.Curso) (int, error) {
+	s.writes["create"]++
+	s.created = append(s.created, *curso)
+	return 1, nil
 }
 
 func (s *curadoriaSvcStub) Update(_ context.Context, _ *models.Curso) error {
@@ -255,6 +262,57 @@ func TestRegisterCoreRoutes_CourseCuradoria_ApproveWithoutCuradoriaIsDenied(t *t
 
 				assert.Equal(t, http.StatusForbidden, w.Code, w.Body.String())
 				assert.Equal(t, 0, svc.total())
+			})
+		}
+	}
+}
+
+// POST /courses cria o curso já publicado (status opened), sem a revisão: só a
+// curadoria (admin total e go:cursos:casa_civil) o faz, com o RBAC ligado ou
+// desligado (DEV-1066). Os demais recebem 403 sem gravar nada; o escopo de órgão
+// segue com o RBAC (CourseAuthorization/CourseOrgaoInjector).
+func TestRegisterCoreRoutes_CourseCuradoria_CreatePublishedOnlyCuradoria(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	callers := append(curadoriaCallers(),
+		curadoriaCaller{"cidadão sem role", "USER", nil, "", false},
+		curadoriaCaller{"admin de empregabilidade", "USER", []string{"go:empregabilidade:admin"}, "", false},
+		curadoriaCaller{"editor de cursos sem escopo de órgão", "USER", []string{"go:cursos:editor"}, "", false},
+	)
+
+	for _, rbacEnabled := range []bool{true, false} {
+		rbacName := "RBAC ligado"
+		if !rbacEnabled {
+			rbacName = "RBAC desligado"
+		}
+		for _, caller := range callers {
+			t.Run(rbacName+"/"+caller.name, func(t *testing.T) {
+				svc := &curadoriaSvcStub{curso: &models.Curso{ID: 1}, writes: map[string]int{}}
+				app := createMockApplicationContainer()
+				app.CourseHandler = v1.NewCourseHandler(svc, nil, nil)
+
+				router := gin.New()
+				apiV1 := router.Group("/api/v1", injectCaller(caller.role, caller.roles, caller.orgaoID))
+				cfg := &config.AppConfig{App: config.AppSettings{RBACEnabled: rbacEnabled}}
+				registerCoreRoutes(apiV1, router.Group("/api/public"), app, cfg)
+
+				req := httptest.NewRequest(http.MethodPost, "/api/v1/courses",
+					strings.NewReader(`{"title":"Curso QA","orgao_id":"orgao-a"}`))
+				req.Header.Set("Content-Type", "application/json")
+				w := httptest.NewRecorder()
+				router.ServeHTTP(w, req)
+
+				if caller.curator {
+					assert.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+					assert.Equal(t, 1, svc.writes["create"], "a curadoria cria o curso")
+					if assert.Len(t, svc.created, 1) {
+						assert.Equal(t, models.StatusCursoOpened, svc.created[0].Status)
+					}
+					return
+				}
+				assert.Equal(t, http.StatusForbidden, w.Code, w.Body.String())
+				assert.Equal(t, 0, svc.total(), "quem não tem a curadoria não pode gravar nenhum curso")
+				assert.Empty(t, svc.created)
 			})
 		}
 	}

@@ -293,13 +293,14 @@ func CanCurateCourses(c *gin.Context) bool {
 // statuses included: Normalize maps them back to published).
 type courseStatusLoaderFunc func(ctx context.Context, id int) (status models.StatusCurso, found bool, err error)
 
-// The curation guards below (DEV-1038) are applied always, regardless of
-// RBAC_ENABLED, like the status rule of vagas (VagaHandler.Update) and the
-// DEV-478/DEV-506 guards: with the RBAC off the course middlewares are no-ops
-// and any authenticated caller could approve, publish, return and delete
-// courses. They run after CourseAuthorization/CourseOwnershipCheck, which still
-// decide the caller's scope; these only decide who may do what by course status
-// (data the gateway cannot see).
+// The curation guards below (DEV-1038, DEV-1066) are applied always,
+// regardless of RBAC_ENABLED, like the status rule of vagas (VagaHandler.Update)
+// and the DEV-478/DEV-506 guards: with the RBAC off the course middlewares are
+// no-ops and any authenticated caller could create a published course, approve,
+// publish, return and delete courses. They run after
+// CourseAuthorization/CourseOwnershipCheck, which still decide the caller's
+// scope; these only decide who may do what, by the course status (data the
+// gateway cannot see) or by the status the route writes.
 
 func abortCourseCuradoria(c *gin.Context, message string) {
 	c.JSON(http.StatusForbidden, gin.H{"error": message})
@@ -339,6 +340,21 @@ func CourseApprovalAuthorization() gin.HandlerFunc {
 			return
 		}
 		abortCourseCuradoria(c, "Apenas a curadoria da Casa Civil pode aprovar e publicar cursos")
+	}
+}
+
+// CourseCreateAuthorization guards POST /courses, which writes the course
+// already published (status opened), without going through the review: only
+// the curation (CanCurateCourses) passes (DEV-1066). It does not depend on the
+// course, so it stays correct with RBAC_ENABLED off, where CourseAuthorization
+// and CourseOrgaoInjector are no-ops.
+func CourseCreateAuthorization() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if CanCurateCourses(c) {
+			c.Next()
+			return
+		}
+		abortCourseCuradoria(c, "Apenas a curadoria da Casa Civil pode criar um curso já publicado; crie um rascunho e envie para revisão")
 	}
 }
 

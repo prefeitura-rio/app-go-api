@@ -232,13 +232,14 @@ func (h *CourseHandler) calculateRemainingVacanciesForCourses(c *gin.Context, cu
 }
 
 // @Summary      Criar curso
-// @Description  Cria um novo curso no sistema (status: "opened")
+// @Description  Cria um novo curso no sistema já publicado (status: "opened"), sem passar pela revisão. Só a curadoria (admin total ou go:cursos:casa_civil) cria curso publicado, com RBAC_ENABLED ligado ou não; quem não a tem (o Editor de cursos, o cidadão, perfis de outros módulos) recebe 403 sem gravar nada e deve criar um rascunho (POST /courses/draft) e enviá-lo para revisão.
 // @Tags         courses
 // @Accept       json
 // @Produce      json
 // @Param        request  body      models.Curso  true  "Dados do curso"
 // @Success      201      {object}  object
 // @Failure      400      {object}  models.ErrorResponse
+// @Failure      403      {object}  models.ErrorResponse  "Criação de curso publicado sem a curadoria (admin total ou go:cursos:casa_civil)"
 // @Failure      500      {object}  models.ErrorResponse
 // @Router       /api/v1/courses [post]
 func (h *CourseHandler) Create(c *gin.Context) {
@@ -251,10 +252,10 @@ func (h *CourseHandler) Create(c *gin.Context) {
 	// Set status to opened for published course
 	curso.Status = models.StatusCursoOpened
 
-	// A criação de curso é restrita a admin / go:cursos:casa_civil pelo
-	// CourseOrgaoInjector (dev/test) e, em produção, pelo gateway Heimdall — e
-	// esses papéis podem criar em qualquer órgão. Não há, portanto, filtro de
-	// órgão adicional a aplicar aqui.
+	// A criação de curso já publicado é restrita à curadoria (admin total e
+	// go:cursos:casa_civil) pelo CourseCreateAuthorization, que vale sempre, com
+	// RBAC_ENABLED ligado ou não (DEV-1066) — e esses papéis podem criar em
+	// qualquer órgão. Não há, portanto, filtro de órgão adicional a aplicar aqui.
 	id, err := h.cursoService.Create(c.Request.Context(), &curso)
 	if err != nil {
 		response.FromError(c, err, "Erro ao criar curso")

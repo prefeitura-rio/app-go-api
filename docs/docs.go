@@ -1108,7 +1108,7 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "description": "Cria um novo curso no sistema (status: \"opened\")",
+                "description": "Cria um novo curso no sistema já publicado (status: \"opened\"), sem passar pela revisão. Só a curadoria (admin total ou go:cursos:casa_civil) cria curso publicado, com RBAC_ENABLED ligado ou não; quem não a tem (o Editor de cursos, o cidadão, perfis de outros módulos) recebe 403 sem gravar nada e deve criar um rascunho (POST /courses/draft) e enviá-lo para revisão.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1139,6 +1139,12 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Criação de curso publicado sem a curadoria (admin total ou go:cursos:casa_civil)",
                         "schema": {
                             "$ref": "#/definitions/models.ErrorResponse"
                         }

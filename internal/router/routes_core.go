@@ -64,12 +64,14 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 	courseDraftAuth := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseDraftAuthorization())
 	courseListFilter := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseListFilter())
 	courseOrgaoUpdateScope := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseOrgaoUpdateScope())
-	// A curadoria (admin total e go:cursos:casa_civil) é a única que aprova,
-	// publica, devolve curso em revisão e exclui curso fora de rascunho (DEV-1038,
-	// PREF-11/PREF-38). Estas checagens dependem do status do curso, que o gateway
-	// não vê, e valem sempre, com RBAC_ENABLED ligado ou não (como a regra de
-	// vaga publicada): o Editor só envia para revisão, propõe edição de curso
-	// publicado, propõe exclusão, exclui rascunho e salva sem mudar o status.
+	// A curadoria (admin total e go:cursos:casa_civil) é a única que cria curso
+	// já publicado, aprova, publica, devolve curso em revisão e exclui curso fora
+	// de rascunho (DEV-1038, DEV-1066, PREF-11/PREF-38). Estas checagens dependem
+	// do status do curso, que o gateway não vê, e valem sempre, com
+	// RBAC_ENABLED ligado ou não (como a regra de vaga publicada): o Editor só
+	// envia para revisão, propõe edição de curso publicado, propõe exclusão,
+	// exclui rascunho e salva sem mudar o status.
+	courseCreateAuth := middlewares.CourseCreateAuthorization()
 	courseApprovalAuth := middlewares.CourseApprovalAuthorization()
 	courseRequestChangesAuth := middlewares.CourseRequestChangesAuthorization(cursoStatusLoader)
 	courseDeleteAuth := middlewares.CourseDeleteAuthorization(cursoStatusLoader)
@@ -91,7 +93,7 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 
 	courses := apiV1.Group("/courses")
 	{
-		courses.POST("", courseAuth, courseOrgaoInjector, app.CourseHandler.Create)
+		courses.POST("", courseAuth, courseOrgaoInjector, courseCreateAuth, app.CourseHandler.Create)
 		courses.POST("/draft", courseAuth, courseDraftAuth, app.CourseHandler.CreateDraft)
 		courses.GET("", courseListFilter, app.CourseHandler.List)
 		courses.GET("/drafts", courseListFilter, app.CourseHandler.ListDrafts)
