@@ -196,6 +196,11 @@ func CourseOrgaoInjector() gin.HandlerFunc {
 // e go:cursos:editor com escopo de secretaria/orgao.
 // Editores são permitidos porque duplicação de curso é semanticamente diferente
 // de criação avulsa (bloqueada por CourseOrgaoInjector em POST /courses).
+//
+// A regra não depende de dado do curso: o roteador a aplica sempre, com
+// RBAC_ENABLED ligado ou não (DEV-1076). Com o RBAC desligado nenhuma
+// secretaria é resolvida, então o escopo do Editor é só o grupo go:orgao:{id};
+// o órgão do corpo é conferido no handler (CreateDraft).
 func CourseDraftAuthorization() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if IsAdmin(c) || HasRole(c, "go:cursos:casa_civil") {

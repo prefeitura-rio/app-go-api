@@ -1160,7 +1160,7 @@ const docTemplate = `{
         },
         "/api/v1/courses/draft": {
             "post": {
-                "description": "Cria um curso e salva como rascunho (status: \"draft\")",
+                "description": "Cria um curso e salva como rascunho (status: \"draft\"). Só admin total, go:cursos:casa_civil e go:cursos:editor com escopo de órgão criam rascunho, com RBAC_ENABLED ligado ou não: o Editor só no órgão do seu escopo; os demais perfis (cidadão, outros módulos) recebem 403 sem gravar nada.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1191,6 +1191,12 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor com escopo de órgão), ou órgão do curso fora do escopo do Editor",
                         "schema": {
                             "$ref": "#/definitions/models.ErrorResponse"
                         }
