@@ -26,10 +26,10 @@ func NewJobHandler(service services.JobServiceInterface) *JobHandler {
 // @Produce      json
 // @Param        jobId path      string  true  "ID do job (UUID)"
 // @Success      200   {object}  models.Job
-// @Failure      400   {object}  models.ErrorResponse
-// @Failure      403   {object}  models.ErrorResponse
-// @Failure      404   {object}  models.ErrorResponse
-// @Failure      500   {object}  models.ErrorResponse
+// @Failure      400   {object}  response.ErrorResponse
+// @Failure      403   {object}  response.ErrorResponse
+// @Failure      404   {object}  response.ErrorResponse
+// @Failure      500   {object}  response.ErrorResponse
 // @Router       /api/v1/jobs/{jobId}/status [get]
 func (h *JobHandler) GetStatus(c *gin.Context) {
 	jobIDStr := c.Param("jobId")

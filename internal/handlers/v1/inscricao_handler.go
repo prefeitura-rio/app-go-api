@@ -184,9 +184,9 @@ func (h *InscricaoHandler) populateRemainingVacanciesForEnrollments(c *gin.Conte
 // @Param        courseId path      int               true  "ID do curso"
 // @Param        request  body      models.Inscricao  true  "Dados da inscrição"
 // @Success      201      {object}  models.Inscricao
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      409      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      409      {object}  response.ErrorResponse
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments [post]
 func (h *InscricaoHandler) Create(c *gin.Context) {
 	cursoID, err := strconv.Atoi(c.Param("courseId"))
@@ -265,9 +265,9 @@ func (h *InscricaoHandler) Create(c *gin.Context) {
 // @Param        status   query     string  false  "Filtrar por status"
 // @Param        search   query     string  false  "Buscar por CPF, nome ou email"
 // @Success      200      {object}  object
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor) e sem search igual ao próprio CPF, ou curso de outro órgão (editor)"
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor) e sem search igual ao próprio CPF, ou curso de outro órgão (editor)"
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments [get]
 func (h *InscricaoHandler) List(c *gin.Context) {
 	cursoID, err := strconv.Atoi(c.Param("courseId"))
@@ -350,9 +350,9 @@ func (h *InscricaoHandler) List(c *gin.Context) {
 // @Param        enrollmentId path      string                        true  "UUID da inscrição"
 // @Param        request      body      models.InscricaoUpdateRequest true  "Dados para atualização"
 // @Success      200          {object}  models.Inscricao
-// @Failure      400          {object}  models.ErrorResponse
-// @Failure      404          {object}  models.ErrorResponse
-// @Failure      500          {object}  models.ErrorResponse
+// @Failure      400          {object}  response.ErrorResponse
+// @Failure      404          {object}  response.ErrorResponse
+// @Failure      500          {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/{enrollmentId} [put]
 func (h *InscricaoHandler) Update(c *gin.Context) {
 	cursoID, err := strconv.Atoi(c.Param("courseId"))
@@ -422,9 +422,9 @@ func (h *InscricaoHandler) Update(c *gin.Context) {
 // @Param        courseId path      int                                   true  "ID do curso"
 // @Param        request  body      models.EnrollmentStatusUpdateRequest true  "Dados para atualização"
 // @Success      200      {object}  models.EnrollmentStatusUpdateResponse
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)"
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)"
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/status [put]
 func (h *InscricaoHandler) UpdateStatus(c *gin.Context) {
 	courseID, err := strconv.Atoi(c.Param("courseId"))
@@ -476,11 +476,11 @@ func (h *InscricaoHandler) UpdateStatus(c *gin.Context) {
 // @Param        enrollmentId path      string  true  "UUID da inscrição"
 // @Param        request      body      object  true  "Dados para atualização: {\"status\": \"approved\", \"reason\": \"...\", \"admin_notes\": \"...\"}"
 // @Success      200          {object}  object
-// @Failure      400          {object}  models.ErrorResponse
-// @Failure      403          {object}  models.ErrorResponse
-// @Failure      404          {object}  models.ErrorResponse
-// @Failure      409          {object}  models.ErrorResponse
-// @Failure      500          {object}  models.ErrorResponse
+// @Failure      400          {object}  response.ErrorResponse
+// @Failure      403          {object}  response.ErrorResponse
+// @Failure      404          {object}  response.ErrorResponse
+// @Failure      409          {object}  response.ErrorResponse
+// @Failure      500          {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/{enrollmentId}/status [put]
 func (h *InscricaoHandler) UpdateIndividualStatus(c *gin.Context) {
 	courseID, err := strconv.Atoi(c.Param("courseId"))
@@ -568,10 +568,10 @@ func (h *InscricaoHandler) UpdateIndividualStatus(c *gin.Context) {
 // @Param        courseId     path      int     true  "ID do curso"
 // @Param        enrollmentId path      string  true  "UUID da inscrição"
 // @Success      200          {object}  models.Inscricao
-// @Failure      400          {object}  models.ErrorResponse
-// @Failure      403          {object}  models.ErrorResponse
-// @Failure      404          {object}  models.ErrorResponse
-// @Failure      500          {object}  models.ErrorResponse
+// @Failure      400          {object}  response.ErrorResponse
+// @Failure      403          {object}  response.ErrorResponse
+// @Failure      404          {object}  response.ErrorResponse
+// @Failure      500          {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/{enrollmentId} [get]
 func (h *InscricaoHandler) GetByID(c *gin.Context) {
 	courseID, err := strconv.Atoi(c.Param("courseId"))
@@ -626,10 +626,10 @@ func (h *InscricaoHandler) GetByID(c *gin.Context) {
 // @Param        enrollmentId path      string                         true  "UUID da inscrição"
 // @Param        request      body      models.CertificateUpdateRequest true  "URL do certificado"
 // @Success      200          {object}  models.CertificateUpdateResponse
-// @Failure      400          {object}  models.ErrorResponse
-// @Failure      403          {object}  models.ErrorResponse
-// @Failure      404          {object}  models.ErrorResponse
-// @Failure      500          {object}  models.ErrorResponse
+// @Failure      400          {object}  response.ErrorResponse
+// @Failure      403          {object}  response.ErrorResponse
+// @Failure      404          {object}  response.ErrorResponse
+// @Failure      500          {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/{enrollmentId}/certificate [put]
 func (h *InscricaoHandler) UpdateCertificate(c *gin.Context) {
 	cursoID, err := strconv.Atoi(c.Param("courseId"))
@@ -688,10 +688,10 @@ func (h *InscricaoHandler) UpdateCertificate(c *gin.Context) {
 // @Param        courseId     path      int     true  "ID do curso"
 // @Param        enrollmentId path      string  true  "UUID da inscrição"
 // @Success      200          {object}  object
-// @Failure      400          {object}  models.ErrorResponse
-// @Failure      403          {object}  models.ErrorResponse  "Inscrição de outro cidadão sem perfil de Cursos, ou curso de outro órgão (editor)"
-// @Failure      404          {object}  models.ErrorResponse
-// @Failure      500          {object}  models.ErrorResponse
+// @Failure      400          {object}  response.ErrorResponse
+// @Failure      403          {object}  response.ErrorResponse  "Inscrição de outro cidadão sem perfil de Cursos, ou curso de outro órgão (editor)"
+// @Failure      404          {object}  response.ErrorResponse
+// @Failure      500          {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/{enrollmentId} [delete]
 func (h *InscricaoHandler) Delete(c *gin.Context) {
 	courseID, err := strconv.Atoi(c.Param("courseId"))
@@ -740,10 +740,10 @@ func (h *InscricaoHandler) Delete(c *gin.Context) {
 // @Param        courseId path      int               true  "ID do curso"
 // @Param        request  body      models.Inscricao  true  "Dados da inscrição (nome, cpf, idade, telefone, email, endereço, bairro)"
 // @Success      201      {object}  models.Inscricao
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)"
-// @Failure      409      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)"
+// @Failure      409      {object}  response.ErrorResponse
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/manual [post]
 func (h *InscricaoHandler) CreateManual(c *gin.Context) {
 	cursoID, err := strconv.Atoi(c.Param("courseId"))
@@ -795,9 +795,9 @@ func (h *InscricaoHandler) CreateManual(c *gin.Context) {
 // @Param        courseId path      int    true  "ID do curso"
 // @Param        file     formData  file   true  "Arquivo CSV ou XLSX com as inscrições"
 // @Success      202      {object}  object "Job ID para acompanhar o progresso"
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)"
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)"
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/import [post]
 func (h *InscricaoHandler) Import(c *gin.Context) {
 	cursoID, err := strconv.Atoi(c.Param("courseId"))
@@ -928,9 +928,9 @@ func (h *InscricaoHandler) Import(c *gin.Context) {
 // @Param        limit        query     int     false  "Tamanho da página (default: 10)"
 // @Param        status       query     string  false  "Filtrar por status"
 // @Success      200          {object}  object
-// @Failure      400          {object}  models.ErrorResponse
-// @Failure      403          {object}  models.ErrorResponse
-// @Failure      500          {object}  models.ErrorResponse
+// @Failure      400          {object}  response.ErrorResponse
+// @Failure      403          {object}  response.ErrorResponse
+// @Failure      500          {object}  response.ErrorResponse
 // @Router       /api/v1/enrollments/user/{cpf} [get]
 func (h *InscricaoHandler) ListByUser(c *gin.Context) {
 	cpf := c.Param("cpf")
@@ -1034,10 +1034,10 @@ func (h *InscricaoHandler) ListByUser(c *gin.Context) {
 // @Param        enrollmentId path      string                         true  "UUID da inscrição"
 // @Param        request      body      models.ScheduleChangeRequest   true  "Dados da nova turma"
 // @Success      200          {object}  models.Inscricao
-// @Failure      400          {object}  models.ErrorResponse
-// @Failure      403          {object}  models.ErrorResponse
-// @Failure      404          {object}  models.ErrorResponse
-// @Failure      500          {object}  models.ErrorResponse
+// @Failure      400          {object}  response.ErrorResponse
+// @Failure      403          {object}  response.ErrorResponse
+// @Failure      404          {object}  response.ErrorResponse
+// @Failure      500          {object}  response.ErrorResponse
 // @Router       /api/v1/enrollments/{enrollmentId}/schedule [put]
 func (h *InscricaoHandler) ChangeSchedule(c *gin.Context) {
 	enrollmentID, err := uuid.Parse(c.Param("enrollmentId"))

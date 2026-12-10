@@ -124,7 +124,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -171,7 +171,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -181,7 +181,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -191,7 +191,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -547,7 +547,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -557,7 +557,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -604,7 +604,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -614,7 +614,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -624,7 +624,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -700,7 +700,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -737,7 +737,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -747,7 +747,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -794,7 +794,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -804,7 +804,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -814,7 +814,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -862,7 +862,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -872,7 +872,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -882,7 +882,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -932,7 +932,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -942,7 +942,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -952,7 +952,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1052,7 +1052,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1089,7 +1089,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1099,7 +1099,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1146,7 +1146,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1156,7 +1156,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1166,7 +1166,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1214,7 +1214,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1224,7 +1224,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1234,7 +1234,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1284,7 +1284,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1294,7 +1294,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1304,7 +1304,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1425,7 +1425,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1462,7 +1462,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1472,7 +1472,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1482,7 +1482,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1521,7 +1521,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1531,7 +1531,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1541,7 +1541,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1643,7 +1643,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1690,7 +1690,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1700,7 +1700,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1710,7 +1710,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1720,7 +1720,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1768,7 +1768,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1778,7 +1778,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1788,7 +1788,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1798,7 +1798,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1808,7 +1808,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1853,7 +1853,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1863,7 +1863,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1873,7 +1873,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1883,7 +1883,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1962,7 +1962,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1972,7 +1972,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -1982,7 +1982,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2038,7 +2038,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2048,7 +2048,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2058,7 +2058,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2125,7 +2125,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2135,7 +2135,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2145,7 +2145,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2203,7 +2203,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2213,7 +2213,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2223,7 +2223,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2233,7 +2233,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2291,7 +2291,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2301,7 +2301,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2311,7 +2311,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2367,7 +2367,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2377,7 +2377,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2387,7 +2387,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2397,7 +2397,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2462,7 +2462,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2472,7 +2472,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2482,7 +2482,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2536,7 +2536,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2546,7 +2546,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2556,7 +2556,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2566,7 +2566,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2633,7 +2633,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2643,7 +2643,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2653,7 +2653,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2663,7 +2663,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2722,7 +2722,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2732,7 +2732,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2742,7 +2742,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2752,7 +2752,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -2762,7 +2762,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -14976,7 +14976,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15013,7 +15013,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorWithField"
                 }
               }
             }
@@ -15023,7 +15023,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorWithField"
                 }
               }
             }
@@ -15070,7 +15070,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15080,7 +15080,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15090,7 +15090,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15138,7 +15138,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorWithField"
                 }
               }
             }
@@ -15148,7 +15148,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorWithField"
                 }
               }
             }
@@ -15193,7 +15193,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15203,7 +15203,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15279,7 +15279,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15316,7 +15316,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15326,7 +15326,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15373,7 +15373,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15383,7 +15383,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15393,7 +15393,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15441,7 +15441,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15451,7 +15451,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15461,7 +15461,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15511,7 +15511,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15521,7 +15521,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15531,7 +15531,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15602,7 +15602,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15612,7 +15612,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15622,7 +15622,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15680,7 +15680,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15690,7 +15690,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15700,7 +15700,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15710,7 +15710,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15786,7 +15786,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15823,7 +15823,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15833,7 +15833,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15880,7 +15880,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15890,7 +15890,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15900,7 +15900,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15948,7 +15948,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15958,7 +15958,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -15968,7 +15968,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16018,7 +16018,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16028,7 +16028,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16038,7 +16038,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16114,7 +16114,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16151,7 +16151,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16161,7 +16161,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16208,7 +16208,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16218,7 +16218,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16228,7 +16228,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16276,7 +16276,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16286,7 +16286,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16296,7 +16296,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16346,7 +16346,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16356,7 +16356,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16366,7 +16366,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16413,7 +16413,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16423,7 +16423,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16433,7 +16433,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16443,7 +16443,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16521,7 +16521,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16531,7 +16531,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16568,7 +16568,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16578,7 +16578,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16588,7 +16588,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16627,7 +16627,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16637,7 +16637,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16647,7 +16647,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16717,7 +16717,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16727,7 +16727,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16774,7 +16774,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16784,7 +16784,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16794,7 +16794,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16842,7 +16842,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16852,7 +16852,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16862,7 +16862,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16907,7 +16907,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16917,7 +16917,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -16927,7 +16927,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17014,7 +17014,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17024,7 +17024,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17089,7 +17089,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17099,7 +17099,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17109,7 +17109,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17119,7 +17119,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17129,7 +17129,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17187,7 +17187,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17197,7 +17197,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17207,7 +17207,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17272,7 +17272,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17282,7 +17282,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17292,7 +17292,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17302,7 +17302,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17359,7 +17359,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17369,7 +17369,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17379,7 +17379,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17389,7 +17389,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17443,7 +17443,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17453,7 +17453,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17463,7 +17463,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17473,7 +17473,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17540,7 +17540,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17550,7 +17550,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17560,7 +17560,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17607,7 +17607,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17617,7 +17617,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17627,7 +17627,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17637,7 +17637,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17700,7 +17700,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17710,7 +17710,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -17720,7 +17720,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -18076,7 +18076,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -18086,7 +18086,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -18096,7 +18096,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/models.ErrorResponse"
+                  "$ref": "#/components/schemas/response.ErrorResponse"
                 }
               }
             }
@@ -22447,6 +22447,19 @@
           "error": {
             "type": "string",
             "example": "Mensagem de erro aqui"
+          }
+        }
+      },
+      "response.ErrorWithField": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Mensagem de erro aqui"
+          },
+          "field": {
+            "type": "string",
+            "example": "email"
           }
         }
       },

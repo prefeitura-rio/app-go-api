@@ -2810,6 +2810,15 @@ definitions:
         example: Mensagem de erro aqui
         type: string
     type: object
+  response.ErrorWithField:
+    properties:
+      error:
+        example: Mensagem de erro aqui
+        type: string
+      field:
+        example: email
+        type: string
+    type: object
   response.ErrorWithFields:
     properties:
       error:
@@ -2971,7 +2980,7 @@ paths:
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar cursos criados
       tags:
       - courses
@@ -2994,15 +3003,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Buscar curso específico
       tags:
       - courses
@@ -3182,11 +3191,11 @@ paths:
         "403":
           description: Sem perfil de gestão MEI
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar oportunidades MEI
       tags:
       - oportunidades-mei
@@ -3209,15 +3218,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Obter oportunidade MEI por ID
       tags:
       - oportunidades-mei
@@ -3257,7 +3266,7 @@ paths:
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar acessibilidades
       tags:
       - acessibilidades
@@ -3282,11 +3291,11 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Criar acessibilidade
       tags:
       - acessibilidades
@@ -3312,15 +3321,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Excluir acessibilidade
       tags:
       - acessibilidades
@@ -3342,15 +3351,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Buscar acessibilidade
       tags:
       - acessibilidades
@@ -3380,15 +3389,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar acessibilidade
       tags:
       - acessibilidades
@@ -3441,7 +3450,7 @@ paths:
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar categorias
       tags:
       - categorias
@@ -3466,11 +3475,11 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Criar categoria
       tags:
       - categorias
@@ -3496,15 +3505,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Excluir categoria
       tags:
       - categorias
@@ -3526,15 +3535,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Buscar categoria
       tags:
       - categorias
@@ -3564,15 +3573,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar categoria
       tags:
       - categorias
@@ -3637,7 +3646,7 @@ paths:
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar cursos criados
       tags:
       - courses
@@ -3666,16 +3675,16 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Criação de curso publicado sem a curadoria (admin total ou
             go:cursos:casa_civil)
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Criar curso
       tags:
       - courses
@@ -3701,21 +3710,21 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de Cursos (admin total, go:cursos:casa_civil ou
             go:cursos:editor), curso fora de rascunho sem a curadoria (admin total
             ou go:cursos:casa_civil), ou curso de outra secretaria
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Excluir curso
       tags:
       - courses
@@ -3740,20 +3749,20 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de Cursos (admin total, go:cursos:casa_civil ou
             go:cursos:editor), ou curso de outro órgão (editor)
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Buscar curso específico
       tags:
       - courses
@@ -3791,26 +3800,26 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de Cursos (admin total, go:cursos:casa_civil ou
             go:cursos:editor), mudança de status sem a curadoria (admin total ou go:cursos:casa_civil),
             ou órgão fora do escopo do Editor
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "409":
           description: Turma removida (ou local/turma remota removidos) ainda tem
             inscrições
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Editar curso
       tags:
       - courses
@@ -3853,17 +3862,17 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de Cursos (admin total, go:cursos:casa_civil ou
             go:cursos:editor) e sem search igual ao próprio CPF, ou curso de outro
             órgão (editor)
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar inscrições de um curso
       tags:
       - inscricoes
@@ -3893,15 +3902,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Criar inscrição
       tags:
       - inscricoes
@@ -3933,20 +3942,20 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Inscrição de outro cidadão sem perfil de Cursos, ou curso de
             outro órgão (editor)
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Excluir inscrição
       tags:
       - inscricoes
@@ -3976,19 +3985,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Obter inscrição por ID
       tags:
       - inscricoes
@@ -4024,15 +4033,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar inscrição
       tags:
       - inscricoes
@@ -4069,19 +4078,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar certificado de inscrição
       tags:
       - inscricoes
@@ -4120,23 +4129,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar status de inscrição individual
       tags:
       - inscricoes
@@ -4169,16 +4178,16 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de Cursos (admin total, go:cursos:casa_civil ou
             go:cursos:editor), ou curso de outro órgão (editor)
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Importar inscrições via CSV/XLSX
       tags:
       - inscricoes
@@ -4213,20 +4222,20 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de Cursos (admin total, go:cursos:casa_civil ou
             go:cursos:editor), ou curso de outro órgão (editor)
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Criar inscrição manual
       tags:
       - inscricoes
@@ -4262,16 +4271,16 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de Cursos (admin total, go:cursos:casa_civil ou
             go:cursos:editor), ou curso de outro órgão (editor)
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar status de múltiplas inscrições
       tags:
       - inscricoes
@@ -4300,17 +4309,17 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de Cursos (admin total, go:cursos:casa_civil ou
             go:cursos:editor com escopo de órgão), ou órgão do curso fora do escopo
             do Editor
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Criar curso como rascunho
       tags:
       - courses
@@ -4361,7 +4370,7 @@ paths:
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar cursos rascunho
       tags:
       - courses
@@ -10820,7 +10829,7 @@ paths:
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar empregos
       tags:
       - empregos
@@ -10845,11 +10854,11 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorWithField'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorWithField'
       summary: Criar emprego
       tags:
       - empregos
@@ -10872,11 +10881,11 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Excluir emprego
       tags:
       - empregos
@@ -10898,15 +10907,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Obter emprego por ID
       tags:
       - empregos
@@ -10936,11 +10945,11 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorWithField'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorWithField'
       summary: Atualizar emprego
       tags:
       - empregos
@@ -10980,7 +10989,7 @@ paths:
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar empresas
       tags:
       - empresas
@@ -11005,11 +11014,11 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Criar empresa
       tags:
       - empresas
@@ -11035,15 +11044,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Excluir empresa
       tags:
       - empresas
@@ -11065,15 +11074,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Buscar empresa
       tags:
       - empresas
@@ -11103,15 +11112,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar empresa
       tags:
       - empresas
@@ -11146,19 +11155,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Trocar turma/horário de inscrição
       tags:
       - enrollments
@@ -11194,15 +11203,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar inscrições de um usuário específico
       tags:
       - enrollments
@@ -11242,7 +11251,7 @@ paths:
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar escolaridades
       tags:
       - escolaridades
@@ -11267,11 +11276,11 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Criar escolaridade
       tags:
       - escolaridades
@@ -11297,15 +11306,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Excluir escolaridade
       tags:
       - escolaridades
@@ -11327,15 +11336,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Buscar escolaridade
       tags:
       - escolaridades
@@ -11365,15 +11374,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar escolaridade
       tags:
       - escolaridades
@@ -11413,7 +11422,7 @@ paths:
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar instituições de ensino
       tags:
       - instituicoes
@@ -11438,11 +11447,11 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Criar instituição de ensino
       tags:
       - instituicoes
@@ -11468,15 +11477,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Excluir instituição de ensino
       tags:
       - instituicoes
@@ -11498,15 +11507,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Buscar instituição de ensino
       tags:
       - instituicoes
@@ -11536,15 +11545,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar instituição de ensino
       tags:
       - instituicoes
@@ -11570,19 +11579,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Obter status de job
       tags:
       - jobs
@@ -11620,11 +11629,11 @@ paths:
         "403":
           description: Sem perfil de gestão MEI
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar oportunidades MEI
       tags:
       - oportunidades-mei
@@ -11649,15 +11658,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de gestão MEI
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Criar oportunidade MEI
       tags:
       - oportunidades-mei
@@ -11680,15 +11689,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de gestão MEI
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Excluir oportunidade MEI
       tags:
       - oportunidades-mei
@@ -11710,15 +11719,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Obter oportunidade MEI por ID
       tags:
       - oportunidades-mei
@@ -11749,15 +11758,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de gestão MEI
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar oportunidade MEI
       tags:
       - oportunidades-mei
@@ -11800,11 +11809,11 @@ paths:
         "403":
           description: Acesso negado
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar propostas MEI por oportunidade
       tags:
       - propostas-mei
@@ -11840,23 +11849,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "401":
           description: Token não fornecido
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: CNPJ não pertence ao usuário ou CNAE incompatível
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Oportunidade não encontrada
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "503":
           description: Erro ao validar CNPJs
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Criar proposta MEI
       tags:
       - propostas-mei
@@ -11885,19 +11894,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Acesso negado
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Excluir proposta MEI
       tags:
       - propostas-mei
@@ -11930,19 +11939,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: 'Acesso negado: não é dono do CNPJ'
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Obter proposta MEI por ID
       tags:
       - propostas-mei
@@ -11978,19 +11987,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Acesso negado
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar proposta MEI
       tags:
       - propostas-mei
@@ -12026,15 +12035,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Acesso negado
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar status da proposta MEI
       tags:
       - propostas-mei
@@ -12066,15 +12075,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Acesso negado
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Atualizar status de múltiplas propostas MEI
       tags:
       - propostas-mei
@@ -12097,19 +12106,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de gestão MEI
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Publicar oportunidade MEI
       tags:
       - oportunidades-mei
@@ -12135,15 +12144,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Sem perfil de gestão MEI
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Criar oportunidade MEI como rascunho
       tags:
       - oportunidades-mei
@@ -12177,11 +12186,11 @@ paths:
         "403":
           description: Sem perfil de gestão MEI
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar rascunhos de oportunidades MEI
       tags:
       - oportunidades-mei
@@ -12212,15 +12221,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Acesso negado
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar propostas MEI por MEI empresa
       tags:
       - propostas-mei
@@ -12409,15 +12418,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/models.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       summary: Listar cursos de um usuário específico
       tags:
       - courses

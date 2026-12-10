@@ -238,9 +238,9 @@ func (h *CourseHandler) calculateRemainingVacanciesForCourses(c *gin.Context, cu
 // @Produce      json
 // @Param        request  body      models.Curso  true  "Dados do curso"
 // @Success      201      {object}  object
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse  "Criação de curso publicado sem a curadoria (admin total ou go:cursos:casa_civil)"
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse  "Criação de curso publicado sem a curadoria (admin total ou go:cursos:casa_civil)"
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/courses [post]
 func (h *CourseHandler) Create(c *gin.Context) {
 	var curso models.Curso
@@ -289,9 +289,9 @@ func (h *CourseHandler) Create(c *gin.Context) {
 // @Produce      json
 // @Param        request  body      models.Curso  true  "Dados do curso"
 // @Success      201      {object}  object
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor com escopo de órgão), ou órgão do curso fora do escopo do Editor"
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor com escopo de órgão), ou órgão do curso fora do escopo do Editor"
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/courses/draft [post]
 func (h *CourseHandler) CreateDraft(c *gin.Context) {
 	var curso models.Curso
@@ -354,11 +354,11 @@ func (h *CourseHandler) CreateDraft(c *gin.Context) {
 // @Param        courseId path      int         true  "ID do curso"
 // @Param        request  body      models.Curso  true  "Dados do curso"
 // @Success      200      {object}  object
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), mudança de status sem a curadoria (admin total ou go:cursos:casa_civil), ou órgão fora do escopo do Editor"
-// @Failure      404      {object}  models.ErrorResponse
-// @Failure      409      {object}  models.ErrorResponse  "Turma removida (ou local/turma remota removidos) ainda tem inscrições"
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), mudança de status sem a curadoria (admin total ou go:cursos:casa_civil), ou órgão fora do escopo do Editor"
+// @Failure      404      {object}  response.ErrorResponse
+// @Failure      409      {object}  response.ErrorResponse  "Turma removida (ou local/turma remota removidos) ainda tem inscrições"
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId} [put]
 func (h *CourseHandler) Update(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("courseId"))
@@ -544,7 +544,7 @@ func withoutCurationStatuses(statuses []string) []string {
 // @Param        neighborhood_zone query     string  false  "Filtrar por zona do bairro"
 // @Param        sort              query     string  false  "Ordenação opcional. 'availability': cursos com inscrição disponível primeiro; os sem inscrição (status final, prazo vencido ou vagas esgotadas — inclusive accepting_enrollments sem vagas) vão para o final. A ordenação é aplicada antes da paginação. Omitido = ordem padrão (id desc)."  Enums(availability)
 // @Success      200               {object}  models.CursoListResponse
-// @Failure      500               {object}  models.ErrorResponse
+// @Failure      500               {object}  response.ErrorResponse
 // @Router       /api/public/courses [get]
 func (h *CourseHandler) ListPublic(c *gin.Context) {
 	h.list(c, true)
@@ -565,7 +565,7 @@ func (h *CourseHandler) ListPublic(c *gin.Context) {
 // @Param        neighborhood_zone query     string  false  "Filtrar por zona do bairro"
 // @Param        sort              query     string  false  "Ordenação opcional. 'availability': cursos com inscrição disponível primeiro; os sem inscrição (status final, prazo vencido ou vagas esgotadas — inclusive accepting_enrollments sem vagas) vão para o final. A ordenação é aplicada antes da paginação. Omitido = ordem padrão (id desc)."  Enums(availability)
 // @Success      200               {object}  models.CursoListResponse
-// @Failure      500               {object}  models.ErrorResponse
+// @Failure      500               {object}  response.ErrorResponse
 // @Router       /api/v1/courses [get]
 func (h *CourseHandler) List(c *gin.Context) {
 	h.list(c, false)
@@ -811,7 +811,7 @@ func (h *CourseHandler) listSortedByAvailability(c *gin.Context, filter map[stri
 // @Param        acessibilidade_id query     int     false  "Filtrar por acessibilidade"
 // @Param        neighborhood_zone query     string  false  "Filtrar por zona do bairro"
 // @Success      200               {object}  object
-// @Failure      500               {object}  models.ErrorResponse
+// @Failure      500               {object}  response.ErrorResponse
 // @Router       /api/v1/courses/drafts [get]
 func (h *CourseHandler) ListDrafts(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -933,9 +933,9 @@ func (h *CourseHandler) ListDrafts(c *gin.Context) {
 // @Produce      json
 // @Param        courseId path      int  true  "ID do curso"
 // @Success      200      {object}  models.CursoDetailResponse
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      404      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      404      {object}  response.ErrorResponse
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/public/courses/{courseId} [get]
 func (h *CourseHandler) GetByIDPublic(c *gin.Context) {
 	h.getByID(c, true)
@@ -947,10 +947,10 @@ func (h *CourseHandler) GetByIDPublic(c *gin.Context) {
 // @Produce      json
 // @Param        courseId path      int  true  "ID do curso"
 // @Success      200      {object}  models.CursoDetailResponse
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)"
-// @Failure      404      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)"
+// @Failure      404      {object}  response.ErrorResponse
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId} [get]
 func (h *CourseHandler) GetByID(c *gin.Context) {
 	h.getByID(c, false)
@@ -1002,10 +1002,10 @@ func (h *CourseHandler) getByID(c *gin.Context, publicOnly bool) {
 // @Produce      json
 // @Param        courseId path      int  true  "ID do curso"
 // @Success      200      {object}  object
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), curso fora de rascunho sem a curadoria (admin total ou go:cursos:casa_civil), ou curso de outra secretaria"
-// @Failure      404      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), curso fora de rascunho sem a curadoria (admin total ou go:cursos:casa_civil), ou curso de outra secretaria"
+// @Failure      404      {object}  response.ErrorResponse
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/courses/{courseId} [delete]
 func (h *CourseHandler) Delete(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("courseId"))
@@ -1043,9 +1043,9 @@ func (h *CourseHandler) Delete(c *gin.Context) {
 // @Param        acessibilidade_id query     int     false  "Filtrar por acessibilidade"
 // @Param        neighborhood_zone query     string  false  "Filtrar por zona do bairro"
 // @Success      200               {object}  object
-// @Failure      400               {object}  models.ErrorResponse
-// @Failure      403               {object}  models.ErrorResponse
-// @Failure      500               {object}  models.ErrorResponse
+// @Failure      400               {object}  response.ErrorResponse
+// @Failure      403               {object}  response.ErrorResponse
+// @Failure      500               {object}  response.ErrorResponse
 // @Router       /api/v1/users/{userId}/courses [get]
 func (h *CourseHandler) ListByUser(c *gin.Context) {
 	userID := c.Param("userId")
