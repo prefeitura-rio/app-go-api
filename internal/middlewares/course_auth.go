@@ -143,6 +143,26 @@ func CourseListFilter() gin.HandlerFunc {
 	}
 }
 
+// CourseListProfileFilter is the part of CourseListFilter that does not depend on
+// the orgao scope: a caller without a Cursos profile (total admin,
+// go:cursos:casa_civil or go:cursos:editor) gets an empty list (`_no_results`),
+// not a 403, so a client that already calls the list routes keeps getting 200.
+//
+// Unlike CourseListFilter it is applied always, regardless of RBAC_ENABLED
+// (DEV-1107): with RBAC off CourseListFilter is a no-op and GET /courses and
+// GET /courses/drafts would list drafts and courses under review of every
+// orgao to any authenticated user. It never narrows what a Cursos profile
+// sees; the editor's orgao/secretaria scope stays with CourseListFilter, which
+// runs next only when RBAC is on.
+func CourseListProfileFilter() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !IsAdmin(c) && !HasRole(c, "go:cursos:casa_civil") && !isCursosEditor(c) {
+			c.Set("course_filters", map[string]interface{}{"_no_results": true})
+		}
+		c.Next()
+	}
+}
+
 func GetCourseFilters(c *gin.Context) map[string]interface{} {
 	if filters, exists := c.Get("course_filters"); exists {
 		if f, ok := filters.(map[string]interface{}); ok {
