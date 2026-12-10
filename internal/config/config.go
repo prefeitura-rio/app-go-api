@@ -38,6 +38,7 @@ type AppConfig struct {
 	Keycloak      KeycloakSettings
 	Enrollment    EnrollmentSettings
 	Heimdall      HeimdallSettings
+	Auth          AuthSettings
 }
 
 // EnrollmentSettings define configurações para inscrições em cursos
@@ -268,6 +269,33 @@ type HeimdallSettings struct {
 	BaseURL string // URL base do Heimdall (ex: https://services.staging.app.dados.rio/heimdall-admin)
 }
 
+// AuthSettings define a validação do JWT do Authorization pela API (DEV-1115).
+// Por padrão a API só decodifica o JWT, porque a borda (Istio + ext_authz) o
+// valida. Com AUTH_JWT_ISSUER, a API também confere assinatura (pelo JWKS do
+// Keycloak), emissor e validade, e recusa com 401 o Authorization presente e
+// inválido.
+type AuthSettings struct {
+	// JWTIssuer é o valor exato do claim "iss" dos tokens aceitos (ex.:
+	// https://auth.example.com/auth/realms/<realm>). Vazio desliga a validação.
+	JWTIssuer string
+	// JWKSURL é o endereço do JWKS do emissor. Vazio usa
+	// <JWTIssuer>/protocol/openid-connect/certs (Keycloak).
+	JWKSURL string
+}
+
+// VerificationEnabled informa se a API confere o JWT (assinatura, emissor e validade).
+func (a AuthSettings) VerificationEnabled() bool {
+	return a.JWTIssuer != ""
+}
+
+// Validate recusa uma configuração que o verificador não conseguiria usar.
+func (a AuthSettings) Validate() error {
+	if a.JWKSURL != "" && a.JWTIssuer == "" {
+		return errors.New("AUTH_JWKS_URL exige AUTH_JWT_ISSUER: sem o emissor esperado o JWKS não valida nada")
+	}
+	return nil
+}
+
 // KeycloakSettings define configurações do Keycloak para service account
 type KeycloakSettings struct {
 	URL          string // URL base do Keycloak (ex: https://auth.example.com/auth)
@@ -348,6 +376,10 @@ func (c *AppConfig) Validate() error {
 
 	if err := c.Server.Validate(); err != nil {
 		return fmt.Errorf("configuração de servidor inválida: %w", err)
+	}
+
+	if err := c.Auth.Validate(); err != nil {
+		return fmt.Errorf("configuração de autenticação inválida: %w", err)
 	}
 
 	return nil
@@ -556,6 +588,10 @@ func Load() (*AppConfig, error) {
 		Heimdall: HeimdallSettings{
 			BaseURL: getEnv(v, "HEIMDALL_BASE_URL", ""),
 		},
+		Auth: AuthSettings{
+			JWTIssuer: strings.TrimSpace(getEnv(v, "AUTH_JWT_ISSUER", "")),
+			JWKSURL:   strings.TrimSpace(getEnv(v, "AUTH_JWKS_URL", "")),
+		},
 	}
 
 	// Validar configurações
@@ -728,6 +764,7 @@ func logConfig(config *AppConfig) {
 	log.Printf("Log Level: %s", config.App.LogLevel)
 	log.Printf("API Prefix: %s", config.App.APIPrefix)
 	log.Printf("RBAC Enabled: %v", config.App.RBACEnabled)
+	log.Printf("JWT Verification: %v", config.Auth.VerificationEnabled())
 	log.Printf("DB: %s@%s:%d/%s", config.Database.User, config.Database.Host, config.Database.Port, config.Database.Name)
 	log.Printf("Server: %s:%d", config.Server.Host, config.Server.Port)
 	log.Printf("Migrations: %v", config.Migrations.Run)

@@ -4,7 +4,7 @@
 
 app-go-api is a RESTful API service built in Go for the Prefeitura do Rio (Rio de Janeiro City Hall) platform. It manages courses (cursos), job opportunities (empregos), MEI (Microempreendedor Individual) opportunities, course enrollments (inscrições), and a full employability (empregabilidade) module covering resumes, vacancies, and candidacies.
 
-The service sits behind Istio in the Kubernetes cluster. Authentication is handled externally by Istio/Keycloak — the API trusts the `X-Auth-Request-Token` header injected by Istio and decodes the JWT payload without re-validating the signature. Role resolution is delegated to the Heimdall service, and fine-grained authorization on MEI proposals uses Cerbos.
+The service sits behind Istio in the Kubernetes cluster. Authentication is handled externally by Istio/Keycloak — the edge (`ext_authz`) validates the `Authorization: Bearer` token, and the API reads the identity only from that header. It never reads `X-Auth-Request-Token` (a client-controlled header the edge does not inject). By default it decodes the JWT payload without re-validating the signature; with `AUTH_JWT_ISSUER` set it also verifies signature (Keycloak JWKS), issuer and expiry and answers 401 to an invalid token (see `docs/runbook.md`). Role resolution is delegated to the Heimdall service, and fine-grained authorization on MEI proposals uses Cerbos.
 
 The service is also consumed by `superapp` (citizen-facing frontend) and by internal admin tools. It synchronizes data from the `app-rmi` service via background workers.
 
@@ -81,7 +81,7 @@ app-go-api/
 
 **Background Workers**: `workers/orgao_sync_worker.go` and `workers/citizen_sync_worker.go` run as goroutines started in `main.go` and `router.go` respectively. They use Redis-based distributed locking so only one pod executes the sync at a time.
 
-**User Context via Middleware**: `middlewares/ExtractUserContext` decodes the JWT from `X-Auth-Request-Token` (Istio) or `Authorization`, optionally queries Heimdall for roles, and injects CPF, role, user ID, name, and email into the Gin context. Downstream handlers read these via `middlewares.GetUserCPF(c)`, `middlewares.IsAdmin(c)`, etc.
+**User Context via Middleware**: `middlewares/ExtractUserContext` decodes the JWT from the `Authorization` header only (never `X-Auth-Request-Token`; DEV-1115), optionally verifies it (`WithTokenVerifier`, enabled by `AUTH_JWT_ISSUER`), optionally queries Heimdall for roles, and injects CPF, role, user ID, name, and email into the Gin context. Downstream handlers read these via `middlewares.GetUserCPF(c)`, `middlewares.IsAdmin(c)`, etc.
 
 **Configuration Singleton**: `config.Load()` reads from a `.env` file and environment variables. `config.Get()` returns the singleton; it is safe for concurrent reads.
 
@@ -363,6 +363,8 @@ Key variables (see `.env.example` for the full list):
 | `TYPESENSE_API_KEY` | `` | Typesense API key |
 | `RMI_BASE_URL` | `` | URL for the app-rmi service |
 | `HEIMDALL_BASE_URL` | `` | URL for Heimdall role resolution |
+| `AUTH_JWT_ISSUER` | `` | Expected JWT `iss`. When set, the API verifies the `Authorization` JWT (signature via Keycloak JWKS, issuer, expiry) and answers 401 to an invalid one. Empty: only decodes it (the edge validates) |
+| `AUTH_JWKS_URL` | `` | JWKS of the issuer. Empty: `<AUTH_JWT_ISSUER>/protocol/openid-connect/certs` |
 | `KEYCLOAK_URL` | `` | Keycloak URL (required for service account) |
 | `KEYCLOAK_CLIENT_ID` | `` | Service account client ID |
 | `KEYCLOAK_CLIENT_SECRET` | `` | Service account client secret |

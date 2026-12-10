@@ -92,7 +92,7 @@ func getUserEnrollments(t *testing.T, rbacEnabled bool, token, path string, svc 
 
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	if token != "" {
-		req.Header.Set("X-Auth-Request-Token", token)
+		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)

@@ -32,6 +32,26 @@ func rbacMiddleware(enabled bool, real gin.HandlerFunc) gin.HandlerFunc {
 	return noOpHandler
 }
 
+// userContextMiddleware monta o ExtractUserContext. Com AUTH_JWT_ISSUER, o JWT do
+// Authorization é conferido (assinatura pelo JWKS do Keycloak, emissor e validade)
+// e o Authorization presente e inválido é recusado com 401; sem ele, o token só é
+// decodificado, porque a borda o valida (DEV-1115). Configuração inválida é erro
+// de partida, não tráfego sem validação.
+func userContextMiddleware(cfg *config.AppConfig) (gin.HandlerFunc, error) {
+	var opts []middlewares.UserContextOption
+	if cfg.Auth.VerificationEnabled() {
+		verifier, err := middlewares.NewJWKSVerifier(cfg.Auth.JWTIssuer, cfg.Auth.JWKSURL)
+		if err != nil {
+			return nil, fmt.Errorf("failed to configure JWT verification (AUTH_JWT_ISSUER/AUTH_JWKS_URL): %w", err)
+		}
+		opts = append(opts, middlewares.WithTokenVerifier(verifier))
+		log.Println("[Router] JWT verification enabled (signature, issuer and expiry are checked)")
+	} else {
+		log.Println("[Router] JWT verification disabled (AUTH_JWT_ISSUER empty): the Authorization token is only decoded; the edge validates it")
+	}
+	return middlewares.ExtractUserContext(cfg.Heimdall.BaseURL, opts...), nil
+}
+
 // newEngine cria o engine do Gin com recuperação de panic e log de acesso sem dados
 // pessoais (no lugar do gin.Logger de gin.Default, que grava o caminho e a query string
 // crus, com o CPF de /enrollments/user/:cpf ou de ?search=) e com a latência por
@@ -45,6 +65,11 @@ func newEngine() *gin.Engine {
 // SetupRouter initializes the Gin engine with all routes using Wire-managed dependencies.
 // ctx controls the lifetime of all background workers started here.
 func SetupRouter(ctx context.Context, cfg *config.AppConfig) (*gin.Engine, error) {
+	userContext, err := userContextMiddleware(cfg)
+	if err != nil {
+		return nil, err
+	}
+
 	app, err := wire.InitializeApplication(cfg)
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize application container: %w", err)
@@ -119,7 +144,7 @@ func SetupRouter(ctx context.Context, cfg *config.AppConfig) (*gin.Engine, error
 	log.Printf("[Router] Stale job reaper started (interval: %v, stale after: %v)", cfg.Jobs.ReaperInterval, cfg.Jobs.StaleAfter)
 
 	apiV1 := r.Group("/api/v1")
-	apiV1.Use(middlewares.ExtractUserContext(cfg.Heimdall.BaseURL))
+	apiV1.Use(userContext)
 
 	// Resolve secretaria orgao_ids via CPF-Secretaria mapping in app-rmi.
 	// Only enabled when both TokenManager and RMIClient are available.
