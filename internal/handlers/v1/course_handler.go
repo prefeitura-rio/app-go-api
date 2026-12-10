@@ -283,13 +283,14 @@ func (h *CourseHandler) Create(c *gin.Context) {
 }
 
 // @Summary      Criar curso como rascunho
-// @Description  Cria um curso e salva como rascunho (status: "draft")
+// @Description  Cria um curso e salva como rascunho (status: "draft"). Só admin total, go:cursos:casa_civil e go:cursos:editor com escopo de órgão criam rascunho, com RBAC_ENABLED ligado ou não: o Editor só no órgão do seu escopo; os demais perfis (cidadão, outros módulos) recebem 403 sem gravar nada.
 // @Tags         courses
 // @Accept       json
 // @Produce      json
 // @Param        request  body      models.Curso  true  "Dados do curso"
 // @Success      201      {object}  object
 // @Failure      400      {object}  models.ErrorResponse
+// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor com escopo de órgão), ou órgão do curso fora do escopo do Editor"
 // @Failure      500      {object}  models.ErrorResponse
 // @Router       /api/v1/courses/draft [post]
 func (h *CourseHandler) CreateDraft(c *gin.Context) {

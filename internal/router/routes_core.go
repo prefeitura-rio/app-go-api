@@ -61,7 +61,6 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 	ownershipCheck := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseOwnershipCheck(cursoLoader))
 	courseAuth := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseAuthorization())
 	courseOrgaoInjector := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseOrgaoInjector())
-	courseDraftAuth := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseDraftAuthorization())
 	// A listagem de gestão (GET /courses e /courses/drafts) devolve rascunhos e
 	// cursos em curadoria de qualquer órgão: quem não tem perfil de Cursos recebe a
 	// lista vazia com RBAC_ENABLED ligado ou não (DEV-1107). Só o escopo de órgão
@@ -77,6 +76,13 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 	// envia para revisão, propõe edição de curso publicado, propõe exclusão,
 	// exclui rascunho e salva sem mudar o status.
 	courseCreateAuth := middlewares.CourseCreateAuthorization()
+	// POST /courses/draft grava um rascunho no órgão que o corpo informar: só
+	// admin total, go:cursos:casa_civil e go:cursos:editor com escopo de órgão
+	// passam (DEV-1076). A regra não depende de dado do curso, então vale sempre,
+	// com RBAC_ENABLED ligado ou não: com o RBAC desligado courseAuth vira no-op e
+	// qualquer autenticado, cidadão inclusive, gravava rascunho em qualquer órgão.
+	// O órgão do corpo do Editor é conferido no handler.
+	courseDraftAuth := middlewares.CourseDraftAuthorization()
 	courseApprovalAuth := middlewares.CourseApprovalAuthorization()
 	courseRequestChangesAuth := middlewares.CourseRequestChangesAuthorization(cursoStatusLoader)
 	courseDeleteAuth := middlewares.CourseDeleteAuthorization(cursoStatusLoader)
