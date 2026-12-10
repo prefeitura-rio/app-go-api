@@ -62,6 +62,11 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 	courseAuth := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseAuthorization())
 	courseOrgaoInjector := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseOrgaoInjector())
 	courseDraftAuth := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseDraftAuthorization())
+	// A listagem de gestão (GET /courses e /courses/drafts) devolve rascunhos e
+	// cursos em curadoria de qualquer órgão: quem não tem perfil de Cursos recebe a
+	// lista vazia com RBAC_ENABLED ligado ou não (DEV-1107). Só o escopo de órgão
+	// do editor depende do RBAC.
+	courseListProfile := middlewares.CourseListProfileFilter()
 	courseListFilter := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseListFilter())
 	courseOrgaoUpdateScope := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseOrgaoUpdateScope())
 	// A curadoria (admin total e go:cursos:casa_civil) é a única que cria curso
@@ -108,8 +113,8 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 	{
 		courses.POST("", courseAuth, courseOrgaoInjector, courseCreateAuth, app.CourseHandler.Create)
 		courses.POST("/draft", courseAuth, courseDraftAuth, app.CourseHandler.CreateDraft)
-		courses.GET("", courseListFilter, app.CourseHandler.List)
-		courses.GET("/drafts", courseListFilter, app.CourseHandler.ListDrafts)
+		courses.GET("", courseListProfile, courseListFilter, app.CourseHandler.List)
+		courses.GET("/drafts", courseListProfile, courseListFilter, app.CourseHandler.ListDrafts)
 		courses.GET("/:courseId", courseGestaoAuth, courseAuth, ownershipCheck, app.CourseHandler.GetByID)
 		courses.DELETE("/:courseId", courseGestaoAuth, courseAuth, ownershipCheck, courseDeleteAuth, app.CourseHandler.Delete)
 		courses.PUT("/:courseId", courseGestaoAuth, courseAuth, ownershipCheck, courseOrgaoUpdateScope, courseStatusChangeAuth, app.CourseHandler.Update)
