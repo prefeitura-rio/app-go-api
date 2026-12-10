@@ -1215,6 +1215,72 @@ func TestInscricaoHandler_ListByUser_Forbidden(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, w.Code)
 }
 
+// Token sem CPF (sem preferred_username) e sem perfil de Cursos falha fechado:
+// 403 e nenhuma leitura das inscrições do CPF do caminho (DEV-1108).
+func TestInscricaoHandler_ListByUser_TokenWithoutCPF_ForbiddenWithoutReading(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	tests := []struct {
+		name  string
+		roles []string
+	}{
+		{"sem role", nil},
+		{"role de outro módulo", []string{"go:empregabilidade:admin"}},
+		{"editor de cursos", []string{"go:cursos:editor"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockService := new(MockInscricaoService)
+			handler := v1.NewInscricaoHandler(mockService, new(MockJobService), new(MockCursoRepository))
+
+			r := gin.New()
+			r.Use(func(c *gin.Context) {
+				c.Set(middlewares.UserRoleKey, "USER")
+				if tt.roles != nil {
+					c.Set(middlewares.UserRolesKey, tt.roles)
+				}
+				c.Next()
+			})
+			r.GET("/api/v1/enrollments/user/:cpf", handler.ListByUser)
+
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/enrollments/user/12345678901", nil)
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, req)
+
+			assert.Equal(t, http.StatusForbidden, w.Code)
+			mockService.AssertNotCalled(t, "ListByCPF", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+		})
+	}
+}
+
+// O dono lê o próprio CPF mesmo com o caminho formatado; a consulta usa só os
+// dígitos, que é como o banco guarda o CPF.
+func TestInscricaoHandler_ListByUser_Owner_FormattedPath_QueriesDigits(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	mockService := new(MockInscricaoService)
+	handler := v1.NewInscricaoHandler(mockService, new(MockJobService), new(MockCursoRepository))
+
+	r := gin.New()
+	r.Use(func(c *gin.Context) {
+		c.Set(middlewares.UserCPFKey, "11144477735")
+		c.Set(middlewares.UserRoleKey, "USER")
+		c.Next()
+	})
+	r.GET("/api/v1/enrollments/user/:cpf", handler.ListByUser)
+
+	inscricoes := []*models.Inscricao{}
+	mockService.On("ListByCPF", mock.Anything, "11144477735", mock.Anything, 0, 10).Return(inscricoes, 0, nil)
+	mockService.On("EnrichMultipleWithPersonalInfo", mock.Anything, inscricoes).Return()
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/enrollments/user/111.444.777-35", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	mockService.AssertExpectations(t)
+}
+
 func TestInscricaoHandler_ListByUser_CasaCivil_CanViewOtherUser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	mockService := new(MockInscricaoService)

@@ -241,10 +241,20 @@ func TestInscricaoHandler_List_SummaryError(t *testing.T) {
 // ListByUser Tests - Expanding Coverage
 // ===================================
 
+// listByUserOwner injeta o CPF do dono das inscrições no contexto, como o
+// ExtractUserContext faz com o token. Sem CPF no token o handler nega (DEV-1108).
+func listByUserOwner(cpf string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Set(middlewares.UserCPFKey, cpf)
+		c.Next()
+	}
+}
+
 // Test ListByUser with negative page (should default to 1)
 func TestInscricaoHandler_ListByUser_NegativePage(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
+	r.Use(listByUserOwner("12345678901"))
 	mockSvc := &mockInscricaoServiceForList{
 		enrollments: []*models.Inscricao{},
 		total:       0,
@@ -264,6 +274,7 @@ func TestInscricaoHandler_ListByUser_NegativePage(t *testing.T) {
 func TestInscricaoHandler_ListByUser_ZeroLimit(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
+	r.Use(listByUserOwner("12345678901"))
 	mockSvc := &mockInscricaoServiceForList{
 		enrollments: []*models.Inscricao{},
 		total:       0,
@@ -283,6 +294,7 @@ func TestInscricaoHandler_ListByUser_ZeroLimit(t *testing.T) {
 func TestInscricaoHandler_ListByUser_ExcessiveLimit(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
+	r.Use(listByUserOwner("12345678901"))
 	mockSvc := &mockInscricaoServiceForList{
 		enrollments: []*models.Inscricao{},
 		total:       0,
@@ -302,6 +314,7 @@ func TestInscricaoHandler_ListByUser_ExcessiveLimit(t *testing.T) {
 func TestInscricaoHandler_ListByUser_WithStatusFilter(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
+	r.Use(listByUserOwner("12345678901"))
 	mockSvc := &mockInscricaoServiceForList{
 		enrollments: []*models.Inscricao{},
 		total:       0,
@@ -320,6 +333,7 @@ func TestInscricaoHandler_ListByUser_WithStatusFilter(t *testing.T) {
 func TestInscricaoHandler_ListByUser_ServiceError(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
+	r.Use(listByUserOwner("12345678901"))
 	mockSvc := &mockInscricaoServiceForList{
 		listByCPFErr: errors.New("database connection error"),
 	}
