@@ -41,6 +41,11 @@ spec:
           env:
             - name: CORS_ALLOWED_ORIGINS
               value: "https://staging.app.dados.rio,https://admin.staging.app.dados.rio,http://localhost:3000"
+            # Valida assinatura (JWKS <emissor>/protocol/openid-connect/certs), iss e exp do
+            # Authorization (DEV-1119). Tem de ser o iss exato dos tokens do ambiente: o
+            # Keycloak da Identidade Carioca v2. Reversão: remover a variável (git revert) e reiniciar.
+            - name: AUTH_JWT_ISSUER
+              value: "https://id-staging.rio.gov.br/realms/rio"
             - name: TRACING_ENABLED
               value: "true"
             - name: TRACING_ENDPOINT

@@ -20,7 +20,7 @@ conteúdo de um `Secret` do Kubernetes nem cole dados de cidadãos (CPF, nome, e
 | O que faz | API REST (Go/Gin) de cursos, inscrições, vagas de emprego, empregabilidade (currículos, vagas, candidaturas) e oportunidades MEI |
 | Quem consome | `superapp` (cidadão, `pref.rio` / `staging.app.dados.rio`), ferramentas internas (`admin.pref.rio` / `admin.staging.app.dados.rio`, Portal Interno) e o `app-catalogo` |
 | Entrada pública | `https://services.pref.rio/go/...` (produção) e `https://services.staging.app.dados.rio/go/...` (staging). O Istio tira o prefixo `/go` antes de chegar ao pod |
-| Autenticação | Feita na borda: Istio + `ext_authz` (`cerbos-authz`) + Keycloak validam o `Authorization: Bearer`. A API lê a identidade só dele: o `X-Auth-Request-Token` é header do cliente, a borda do `go` não o injeta, e a API **nunca o lê** (DEV-1115). Por padrão ela só decodifica o JWT; com `AUTH_JWT_ISSUER` também confere assinatura, emissor e validade (seção 5) |
+| Autenticação | Feita na borda: Istio + `ext_authz` (`cerbos-authz`) + Keycloak validam o `Authorization: Bearer`. A API lê a identidade só dele: o `X-Auth-Request-Token` é header do cliente, a borda do `go` não o injeta, e a API **nunca o lê** (DEV-1115). Por padrão ela só decodifica o JWT; com `AUTH_JWT_ISSUER` também confere assinatura, emissor e validade (seção 5). Ligado em staging (DEV-1119); em produção só no cutover do pref.rio para a v2 (DEV-1125) |
 | Cluster / namespace | GKE `application` (`rj-superapp` em produção, `rj-superapp-staging` em staging), namespace `go` |
 | Recursos (`k8s/<env>/resources.yaml`) | `Rollout/go`, `Service/go`, `Service/go-preview` (staging) ou `Service/go-canary` (produção), `ScaledObject/go-scaled-object` (KEDA), `PodDisruptionBudget/go-pdb`, `AnalysisTemplate/go-success-rate` (produção) |
 | Entrega | Argo CD Application `go` (namespace `argocd`) sincroniza `k8s/staging` ou `k8s/prod` da `main`; a imagem vem do override `spec.source.kustomize.images` que os workflows gravam |
@@ -367,7 +367,7 @@ no Secret `go-secrets`, sincronizado do Infisical pelo operador (alteração rei
 | `RUN_MIGRATIONS` | `true` na imagem | Roda `goose up` e o `AutoMigrate` a cada início de pod |
 | `ORGAO_SYNC_ENABLED` / `CITIZEN_SYNC_ENABLED` / `CLASS_REMINDER_ENABLED` | `true` | Ligam os workers da seção 4.6 |
 | `HEIMDALL_BASE_URL` | vazio | Resolução de papéis. Vazio: os papéis vêm do JWT (só para desenvolvimento local) |
-| `AUTH_JWT_ISSUER`, `AUTH_JWKS_URL` | vazio | Validação do JWT pela API. Com `AUTH_JWT_ISSUER` (valor exato do `iss`, ex.: `https://<keycloak>/auth/realms/<realm>`), a API confere assinatura (JWKS, só algoritmos assimétricos), emissor e `exp`, e responde **401** ao `Authorization` presente e inválido, também nas rotas que a borda deixa públicas (um token expirado numa rota pública vira 401); sem `Authorization` a rota segue anônima. `AUTH_JWKS_URL` vazio usa `<emissor>/protocol/openid-connect/certs`. `AUTH_JWKS_URL` sem emissor impede o início. Vazio (padrão): só decodifica o token, que a borda validou. O valor do `iss` tem de ser o dos tokens reais do ambiente: confira um token de staging antes de ligar, porque um emissor errado recusa todo tráfego autenticado (reversão: esvaziar a variável e reiniciar) |
+| `AUTH_JWT_ISSUER`, `AUTH_JWKS_URL` | vazio | Validação do JWT pela API. Com `AUTH_JWT_ISSUER` (valor exato do `iss`, ex.: `https://<keycloak>/auth/realms/<realm>`), a API confere assinatura (JWKS, só algoritmos assimétricos), emissor e `exp`, e responde **401** ao `Authorization` presente e inválido, também nas rotas que a borda deixa públicas (um token expirado numa rota pública vira 401); sem `Authorization` a rota segue anônima. `AUTH_JWKS_URL` vazio usa `<emissor>/protocol/openid-connect/certs`. `AUTH_JWKS_URL` sem emissor impede o início. Vazio (padrão): só decodifica o token, que a borda validou. O valor do `iss` tem de ser o dos tokens reais do ambiente, porque um emissor errado recusa todo tráfego autenticado. Valor e estado de cada ambiente, motivo e reversão: logo abaixo da tabela |
 | `RMI_BASE_URL`, `RMI_SECRETARIA_CACHE_TTL`, `RMI_CIRCUIT_BREAKER_*` | ver seção 4.5 | Endereço e resiliência do cliente RMI |
 | `KEYCLOAK_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` | vazio | Conta de serviço para chamar o RMI. Sem ela, o worker de cidadãos e o resolvedor de secretarias ficam desligados |
 | `SERVER_REQUEST_TIMEOUT` | `30` (s) | Prazo por requisição e janela de drenagem no encerramento |
@@ -376,6 +376,18 @@ no Secret `go-secrets`, sincronizado do Infisical pelo operador (alteração rei
 | `TRACING_ENABLED`, `TRACING_ENDPOINT`, `TRACING_SERVICE_NAME` | ver seção 2 | Traces no SigNoz (nome do serviço muda por ambiente) |
 | `CORS_ALLOWED_ORIGINS` | em `k8s/<env>/resources.yaml` | Origens aceitas; front novo que recebe erro de CORS precisa entrar aqui por PR |
 | `APP_TIMEZONE` | `America/Sao_Paulo` | Fuso do processo; muda a serialização das datas da API |
+
+### Validação do JWT por ambiente (`AUTH_JWT_ISSUER`)
+
+| Ambiente | Estado | `AUTH_JWT_ISSUER` | Onde |
+|---|---|---|---|
+| Staging | **ligada** (DEV-1119) | `https://id-staging.rio.gov.br/realms/rio` (Identidade Carioca v2); sem `AUTH_JWKS_URL`, o JWKS é `<emissor>/protocol/openid-connect/certs` | `env:` de `k8s/staging/resources.yaml` |
+| Produção | **desligada** até o cutover do pref.rio para a v2 (DEV-1125) | `https://id.rio.gov.br/realms/rio`, a definir no cutover | `env:` de `k8s/prod/resources.yaml` |
+
+- **Por que produção ainda não:** os tokens de produção ainda são da v1 e os backends não aceitam v1 e v2 em paralelo (a troca é junta, no cutover; PREF-754). Com a v2 configurada hoje, a API responderia 401 a todo `Authorization` de produção; com a v1, o `iss` exato dela não foi confirmado com um token e a variável teria de mudar de novo no cutover. O merge em `main` só chega à produção na próxima release (canary): a DEV-1125 liga a variável no PR da janela do cutover, e a release sai na janela, nunca antes.
+- **Como o emissor de staging foi confirmado:** o login do Superapp de staging redireciona para ele, o `cerbos-ext-authz` de staging compara o `iss` exatamente com ele (`JWT_ISSUER`, PREF-761) e o `jwt_issuer_url` do infra/superapp de staging já é o mesmo (PREF-762). O `.well-known/openid-configuration` dele traz o mesmo `issuer` e o `jwks_uri` padrão. Tokens da v1 (`auth-idriohom.apps.rio.gov.br`) deixaram de passar pela borda de staging (o `iss` é comparado exatamente) e a API também os recusa.
+- **Como conferir depois de um deploy:** `Authorization` real → 200; JWT forjado, de outro emissor ou expirado → 401; sem `Authorization`, a rota pública segue anônima. **503** `Serviço de autenticação indisponível` (log `[UserContext] ... verificação do token indisponível`) é o pod sem alcançar o JWKS (egress, DNS, Keycloak): reverta.
+- **Reversão:** a variável do manifesto vence a de `go-secrets` (`env` tem precedência sobre `envFrom`), então esvaziá-la no Infisical não desliga a validação. Remova a linha de `k8s/<env>/resources.yaml` por PR (`git revert` do merge): o Argo CD sincroniza e o Rollout reinicia os pods.
 
 ## 6. Referências
 
