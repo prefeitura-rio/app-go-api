@@ -119,6 +119,7 @@ func (c *fakeClock) Advance(d time.Duration) {
 func baseClaims(now time.Time) map[string]interface{} {
 	return map[string]interface{}{
 		"iss":                testIssuer,
+		"azp":                "superapp",
 		"sub":                "user-a",
 		"preferred_username": "111.444.777-35",
 		"name":               "Cidadão A",

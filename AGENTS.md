@@ -4,7 +4,7 @@
 
 app-go-api is a RESTful API service built in Go for the Prefeitura do Rio (Rio de Janeiro City Hall) platform. It manages courses (cursos), job opportunities (empregos), MEI (Microempreendedor Individual) opportunities, course enrollments (inscrições), and a full employability (empregabilidade) module covering resumes, vacancies, and candidacies.
 
-The service sits behind Istio in the Kubernetes cluster. Authentication is handled externally by Istio/Keycloak — the edge (`ext_authz`) validates the `Authorization: Bearer` token, and the API reads the identity only from that header. It never reads `X-Auth-Request-Token` (a client-controlled header the edge does not inject). By default it decodes the JWT payload without re-validating the signature; with `AUTH_JWT_ISSUER` set it also verifies signature (Keycloak JWKS), issuer and expiry and answers 401 to an invalid token (see `docs/runbook.md`). Role resolution is delegated to the Heimdall service, and fine-grained authorization on MEI proposals uses Cerbos.
+The service sits behind Istio in the Kubernetes cluster. Authentication is handled externally by Istio/Keycloak — the edge (`ext_authz`) validates the `Authorization: Bearer` token, and the API reads the identity only from that header. It never reads `X-Auth-Request-Token` (a client-controlled header the edge does not inject). By default it decodes the JWT payload without re-validating the signature; with `AUTH_JWT_ISSUER` set it also verifies signature (Keycloak JWKS), issuer, expiry and the client the token was issued to (`azp`, default `superapp`: the realm also issues tokens for other apps with the same CPF) and answers 401 to an invalid token (see `docs/runbook.md`). Role resolution is delegated to the Heimdall service, and fine-grained authorization on MEI proposals uses Cerbos.
 
 The service is also consumed by `superapp` (citizen-facing frontend) and by internal admin tools. It synchronizes data from the `app-rmi` service via background workers.
 
@@ -363,7 +363,8 @@ Key variables (see `.env.example` for the full list):
 | `TYPESENSE_API_KEY` | `` | Typesense API key |
 | `RMI_BASE_URL` | `` | URL for the app-rmi service |
 | `HEIMDALL_BASE_URL` | `` | URL for Heimdall role resolution |
-| `AUTH_JWT_ISSUER` | `` | Expected JWT `iss`. When set, the API verifies the `Authorization` JWT (signature via Keycloak JWKS, issuer, expiry) and answers 401 to an invalid one. Empty: only decodes it (the edge validates) |
+| `AUTH_JWT_ISSUER` | `` | Expected JWT `iss`. When set, the API verifies the `Authorization` JWT (signature via Keycloak JWKS, issuer, expiry, `azp`) and answers 401 to an invalid one. Empty: only decodes it (the edge validates) |
+| `AUTH_JWT_AUTHORIZED_PARTIES` | `` (= `superapp`) | Comma-separated Keycloak clients (`azp`) whose tokens the verifier accepts (DEV-1148). Empty/blank falls back to `superapp`; a token without `azp` or from another client of the realm gets 401. It can never be turned off. Only applies with `AUTH_JWT_ISSUER` |
 | `AUTH_JWKS_URL` | `` | JWKS of the issuer. Empty: `<AUTH_JWT_ISSUER>/protocol/openid-connect/certs` |
 | `KEYCLOAK_URL` | `` | Keycloak URL (required for service account) |
 | `KEYCLOAK_CLIENT_ID` | `` | Service account client ID |

@@ -1335,6 +1335,53 @@ func TestLoad_ServerHTTPTimeoutsNonPositiveFallBackToDefaults(t *testing.T) {
 	}
 }
 
+// DEV-1148: os clients (azp) cujos tokens a API aceita vêm de AUTH_JWT_AUTHORIZED_PARTIES,
+// separados por vírgula. Ausente ou vazia, a lista fica vazia e o verificador usa o
+// padrão (superapp): nenhuma configuração desliga a checagem do azp.
+func TestLoad_AuthSettings_AuthorizedParties(t *testing.T) {
+	resetConfig := func() {
+		instance = nil
+		once = sync.Once{}
+		v = nil
+	}
+
+	tests := []struct {
+		name  string
+		value string
+		set   bool
+		want  []string
+	}{
+		{"ausente", "", false, []string{}},
+		{"vazia", "", true, []string{}},
+		{"só espaços", "   ", true, []string{}},
+		{"só vírgulas", ",,", true, []string{}},
+		{"um client", "superapp", true, []string{"superapp"}},
+		{"dois clients", "superapp,portal-interno", true, []string{"superapp", "portal-interno"}},
+		{"espaços e itens vazios", " superapp , ,portal-interno,", true, []string{"superapp", "portal-interno"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resetConfig()
+			t.Cleanup(resetConfig)
+			t.Setenv("DB_HOST", "localhost")
+			t.Setenv("DB_PORT", "5432")
+			t.Setenv("SERVER_HOST", "0.0.0.0")
+			t.Setenv("SERVER_PORT", "8080")
+			t.Setenv("AUTH_JWT_ISSUER", "https://auth.example.test/auth/realms/cidadao")
+			if tt.set {
+				t.Setenv("AUTH_JWT_AUTHORIZED_PARTIES", tt.value)
+			}
+
+			cfg, err := Load()
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, cfg.Auth.AuthorizedParties)
+			assert.True(t, cfg.Auth.VerificationEnabled())
+		})
+	}
+}
+
 // DEV-1115: validação do JWT (assinatura, emissor, validade) é opt-in por configuração.
 func TestLoad_AuthSettings(t *testing.T) {
 	resetConfig := func() {

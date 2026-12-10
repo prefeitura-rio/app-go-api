@@ -38,6 +38,10 @@ const (
 	maxJWKSBodyBytes         = 1 << 20
 	jwtClockSkew             = 30 * time.Second
 	keycloakJWKSPathFromBase = "/protocol/openid-connect/certs"
+
+	// DefaultAuthorizedParty é o client do Keycloak (claim "azp") do Superapp e do
+	// Portal Interno, o único que a API aceita quando nenhuma lista é configurada.
+	DefaultAuthorizedParty = "superapp"
 )
 
 // allowedJWTAlgorithms só admite assinatura assimétrica. Nunca "none" nem HS*:
@@ -48,12 +52,19 @@ var allowedJWTAlgorithms = []jose.SignatureAlgorithm{
 	jose.ES256, jose.ES384, jose.ES512,
 }
 
-// JWKSVerifier confere assinatura, emissor e validade de um JWT pelas chaves
-// publicadas no JWKS do Keycloak. O endereço do JWKS vem só da configuração:
-// os headers jku, x5u e jwk do token são ignorados.
+// JWKSVerifier confere assinatura, emissor, validade e o client para o qual o
+// token foi emitido (azp) de um JWT pelas chaves publicadas no JWKS do Keycloak.
+// O endereço do JWKS vem só da configuração: os headers jku, x5u e jwk do token
+// são ignorados.
+//
+// O realm reúne o login de vários aplicativos (superapp, pequenos-cariocas,
+// compstat, 1746-sf, app-eai, contas de serviço) e o mesmo CPF aparece em todos:
+// só o azp diz para qual deles o token foi emitido, então só os clients da lista
+// de authorizedParties valem (DEV-1148).
 type JWKSVerifier struct {
 	issuer     string
 	jwksURL    string
+	authorized []string
 	client     *http.Client
 	ttl        time.Duration
 	minRefresh time.Duration
@@ -100,6 +111,37 @@ func WithJWKSMinRefreshInterval(d time.Duration) JWKSOption {
 	}
 }
 
+// WithAuthorizedParties define os clients do Keycloak (claim "azp") cujos tokens
+// a API aceita, comparados exatamente. Itens em branco são ignorados e uma lista
+// vazia, nula ou só de itens em branco não faz nada: o verificador continua só com
+// o DefaultAuthorizedParty. A checagem do azp nunca é desligada.
+func WithAuthorizedParties(parties ...string) JWKSOption {
+	return func(v *JWKSVerifier) {
+		if cleaned := cleanAuthorizedParties(parties); len(cleaned) > 0 {
+			v.authorized = cleaned
+		}
+	}
+}
+
+// cleanAuthorizedParties tira os espaços de cada item, descarta os vazios e os
+// repetidos e mantém a ordem.
+func cleanAuthorizedParties(parties []string) []string {
+	cleaned := make([]string, 0, len(parties))
+	seen := make(map[string]struct{}, len(parties))
+	for _, p := range parties {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		if _, dup := seen[p]; dup {
+			continue
+		}
+		seen[p] = struct{}{}
+		cleaned = append(cleaned, p)
+	}
+	return cleaned
+}
+
 // WithJWKSClock troca o relógio (testes).
 func WithJWKSClock(now func() time.Time) JWKSOption {
 	return func(v *JWKSVerifier) {
@@ -132,6 +174,7 @@ func NewJWKSVerifier(issuer, jwksURL string, opts ...JWKSOption) (*JWKSVerifier,
 	v := &JWKSVerifier{
 		issuer:     issuer,
 		jwksURL:    jwksURL,
+		authorized: []string{DefaultAuthorizedParty},
 		client:     &http.Client{Timeout: jwksFetchTimeout},
 		ttl:        defaultJWKSCacheTTL,
 		minRefresh: defaultJWKSMinRefresh,
@@ -152,6 +195,25 @@ func requireHTTPURL(raw string) error {
 		return errors.New("deve ser uma URL http(s) com host")
 	}
 	return nil
+}
+
+// AuthorizedParties devolve os clients (azp) cujos tokens o verificador aceita.
+func (v *JWKSVerifier) AuthorizedParties() []string {
+	return append([]string(nil), v.authorized...)
+}
+
+// authorizedParty informa se o azp do token é um dos clients aceitos. Compara
+// exatamente: azp ausente ou vazio nunca vale.
+func (v *JWKSVerifier) authorizedParty(azp string) bool {
+	if azp == "" {
+		return false
+	}
+	for _, allowed := range v.authorized {
+		if azp == allowed {
+			return true
+		}
+	}
+	return false
 }
 
 // Verify confere o token e devolve as claims dele. Os erros trazem só motivos
@@ -191,6 +253,11 @@ func (v *JWKSVerifier) Verify(ctx context.Context, rawToken string) (*JWTClaims,
 		default:
 			return nil, invalidToken("validade")
 		}
+	}
+	// O token é do emissor e está válido, mas o realm emite tokens para vários
+	// aplicativos: só o client autorizado identifica o cidadão nesta API.
+	if !v.authorizedParty(claims.AuthorizedParty) {
+		return nil, invalidToken("azp não autorizado")
 	}
 	return &claims, nil
 }
