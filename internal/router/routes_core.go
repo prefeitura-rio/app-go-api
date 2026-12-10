@@ -76,6 +76,18 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 	courseRequestChangesAuth := middlewares.CourseRequestChangesAuthorization(cursoStatusLoader)
 	courseDeleteAuth := middlewares.CourseDeleteAuthorization(cursoStatusLoader)
 	courseStatusChangeAuth := middlewares.CourseStatusChangeAuthorization(cursoStatusLoader)
+	// Gestão de curso e de inscrições exige perfil de Cursos (admin total,
+	// go:cursos:casa_civil ou go:cursos:editor) sempre, com RBAC_ENABLED ligado ou
+	// não (DEV-1101): com o RBAC desligado courseAuth, ownershipCheck,
+	// enrollmentListAccess, enrollmentSingleAccess e jobAccess viram no-op e, sem
+	// estas checagens, qualquer autenticado listaria os inscritos (CPF, nome e
+	// contatos) de qualquer curso e criaria, excluiria e mudaria inscrições e
+	// cursos. O escopo de órgão do editor segue com o RBAC. O cidadão mantém só o
+	// próprio registro: a lista com ?search= igual ao próprio CPF e a própria
+	// inscrição (o Superapp a lê e a cancela por DELETE). Cada checagem roda antes
+	// da correspondente do RBAC, para o 403 sair antes de qualquer leitura.
+	courseGestaoAuth := middlewares.CourseGestaoAuthorization()
+	enrollmentListProfile := middlewares.CourseEnrollmentListProfileAccess()
 	enrollmentListAccess := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseEnrollmentListAccess(cursoLoader))
 
 	enrollmentCPFLoader := func(ctx context.Context, id uuid.UUID) (string, bool, error) {
@@ -88,6 +100,7 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 		}
 		return insc.CPF, true, nil
 	}
+	enrollmentSingleProfile := middlewares.CourseEnrollmentSingleProfileAccess(enrollmentCPFLoader)
 	enrollmentSingleAccess := rbacMiddleware(cfg.App.RBACEnabled,
 		middlewares.CourseEnrollmentSingleAccess(cursoLoader, enrollmentCPFLoader))
 
@@ -97,28 +110,29 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 		courses.POST("/draft", courseAuth, courseDraftAuth, app.CourseHandler.CreateDraft)
 		courses.GET("", courseListFilter, app.CourseHandler.List)
 		courses.GET("/drafts", courseListFilter, app.CourseHandler.ListDrafts)
-		courses.GET("/:courseId", courseAuth, ownershipCheck, app.CourseHandler.GetByID)
-		courses.DELETE("/:courseId", courseAuth, ownershipCheck, courseDeleteAuth, app.CourseHandler.Delete)
-		courses.PUT("/:courseId", courseAuth, ownershipCheck, courseOrgaoUpdateScope, courseStatusChangeAuth, app.CourseHandler.Update)
-		courses.PUT("/:courseId/send-to-review", courseAuth, ownershipCheck, app.CourseHandler.SendToReview)
+		courses.GET("/:courseId", courseGestaoAuth, courseAuth, ownershipCheck, app.CourseHandler.GetByID)
+		courses.DELETE("/:courseId", courseGestaoAuth, courseAuth, ownershipCheck, courseDeleteAuth, app.CourseHandler.Delete)
+		courses.PUT("/:courseId", courseGestaoAuth, courseAuth, ownershipCheck, courseOrgaoUpdateScope, courseStatusChangeAuth, app.CourseHandler.Update)
+		courses.PUT("/:courseId/send-to-review", courseGestaoAuth, courseAuth, ownershipCheck, app.CourseHandler.SendToReview)
 		courses.PUT("/:courseId/approve", courseAuth, ownershipCheck, courseApprovalAuth, app.CourseHandler.Approve)
-		courses.PUT("/:courseId/request-changes", courseAuth, ownershipCheck, courseRequestChangesAuth, app.CourseHandler.RequestChanges)
-		courses.PUT("/:courseId/request-deletion", courseAuth, ownershipCheck, app.CourseHandler.RequestDeletion)
+		courses.PUT("/:courseId/request-changes", courseGestaoAuth, courseAuth, ownershipCheck, courseRequestChangesAuth, app.CourseHandler.RequestChanges)
+		courses.PUT("/:courseId/request-deletion", courseGestaoAuth, courseAuth, ownershipCheck, app.CourseHandler.RequestDeletion)
 		courses.POST("/:courseId/enrollments", app.InscricaoHandler.Create)
-		courses.POST("/:courseId/enrollments/manual", courseAuth, ownershipCheck, app.InscricaoHandler.CreateManual)
-		courses.POST("/:courseId/enrollments/import", courseAuth, ownershipCheck, app.InscricaoHandler.Import)
-		courses.GET("/:courseId/enrollments", enrollmentListAccess, app.InscricaoHandler.List)
+		courses.POST("/:courseId/enrollments/manual", courseGestaoAuth, courseAuth, ownershipCheck, app.InscricaoHandler.CreateManual)
+		courses.POST("/:courseId/enrollments/import", courseGestaoAuth, courseAuth, ownershipCheck, app.InscricaoHandler.Import)
+		courses.GET("/:courseId/enrollments", enrollmentListProfile, enrollmentListAccess, app.InscricaoHandler.List)
 		// Mudança de status em lote é gestão do curso: courseAuth e ownershipCheck, sem
 		// o atalho de leitura do cidadão de enrollmentListAccess (?search= com o
 		// próprio CPF), que vale só para o GET da lista (DEV-1100). O cidadão cancela a
 		// própria inscrição pela rota individual. O handler grava só inscrições do curso
-		// do caminho, com o RBAC ligado ou não.
-		courses.PUT("/:courseId/enrollments/status", courseAuth, ownershipCheck, app.InscricaoHandler.UpdateStatus)
+		// do caminho, com o RBAC ligado ou não. O perfil de Cursos vale sempre, com o
+		// RBAC ligado ou não (DEV-1101).
+		courses.PUT("/:courseId/enrollments/status", courseGestaoAuth, courseAuth, ownershipCheck, app.InscricaoHandler.UpdateStatus)
 		courses.PUT("/:courseId/enrollments/:enrollmentId", app.InscricaoHandler.Update)
 		courses.PUT("/:courseId/enrollments/:enrollmentId/status", enrollmentSingleAccess, app.InscricaoHandler.UpdateIndividualStatus)
-		courses.GET("/:courseId/enrollments/:enrollmentId", enrollmentSingleAccess, app.InscricaoHandler.GetByID)
+		courses.GET("/:courseId/enrollments/:enrollmentId", enrollmentSingleProfile, enrollmentSingleAccess, app.InscricaoHandler.GetByID)
 		courses.PUT("/:courseId/enrollments/:enrollmentId/certificate", enrollmentSingleAccess, app.InscricaoHandler.UpdateCertificate)
-		courses.DELETE("/:courseId/enrollments/:enrollmentId", enrollmentSingleAccess, app.InscricaoHandler.Delete)
+		courses.DELETE("/:courseId/enrollments/:enrollmentId", enrollmentSingleProfile, enrollmentSingleAccess, app.InscricaoHandler.Delete)
 	}
 
 	jobCursoLoader := func(ctx context.Context, id uuid.UUID) (int, bool, error) {
@@ -137,11 +151,10 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 	}
 	jobAccess := rbacMiddleware(cfg.App.RBACEnabled, middlewares.JobAccess(jobCursoLoader, cursoLoader))
 
-	apiV1.Group("/jobs").GET("/:jobId/status", jobAccess, app.JobHandler.GetStatus)
+	apiV1.Group("/jobs").GET("/:jobId/status", courseGestaoAuth, jobAccess, app.JobHandler.GetStatus)
 	// Lista todos os cursos do órgão (rascunhos e em revisão incluídos): exige
 	// perfil de Cursos mesmo com RBAC_ENABLED=false (DEV-506); com o RBAC
 	// ligado, o editor só lista órgão do seu escopo.
-	courseGestaoAuth := middlewares.CourseGestaoAuthorization()
 	userCoursesScope := rbacMiddleware(cfg.App.RBACEnabled, middlewares.CourseOrgaoParamScope("userId"))
 	apiV1.Group("/users").GET("/:userId/courses", courseGestaoAuth, userCoursesScope, app.CourseHandler.ListByUser)
 	enrollments := apiV1.Group("/enrollments")

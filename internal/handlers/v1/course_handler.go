@@ -354,7 +354,7 @@ func (h *CourseHandler) CreateDraft(c *gin.Context) {
 // @Param        request  body      models.Curso  true  "Dados do curso"
 // @Success      200      {object}  object
 // @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse  "Mudança de status sem a curadoria (admin total ou go:cursos:casa_civil), ou órgão fora do escopo do Editor"
+// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), mudança de status sem a curadoria (admin total ou go:cursos:casa_civil), ou órgão fora do escopo do Editor"
 // @Failure      404      {object}  models.ErrorResponse
 // @Failure      409      {object}  models.ErrorResponse  "Turma removida (ou local/turma remota removidos) ainda tem inscrições"
 // @Failure      500      {object}  models.ErrorResponse
@@ -941,12 +941,13 @@ func (h *CourseHandler) GetByIDPublic(c *gin.Context) {
 }
 
 // @Summary      Buscar curso específico
-// @Description  Retorna dados completos de um curso específico
+// @Description  Retorna dados completos de um curso específico, rascunhos e cursos em revisão incluídos. Só admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado. O curso público é lido em GET /api/public/courses/{courseId}.
 // @Tags         courses
 // @Produce      json
 // @Param        courseId path      int  true  "ID do curso"
 // @Success      200      {object}  models.CursoDetailResponse
 // @Failure      400      {object}  models.ErrorResponse
+// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)"
 // @Failure      404      {object}  models.ErrorResponse
 // @Failure      500      {object}  models.ErrorResponse
 // @Router       /api/v1/courses/{courseId} [get]
@@ -1001,7 +1002,7 @@ func (h *CourseHandler) getByID(c *gin.Context, publicOnly bool) {
 // @Param        courseId path      int  true  "ID do curso"
 // @Success      200      {object}  object
 // @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse  "Curso fora de rascunho sem a curadoria (admin total ou go:cursos:casa_civil), ou curso de outra secretaria"
+// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), curso fora de rascunho sem a curadoria (admin total ou go:cursos:casa_civil), ou curso de outra secretaria"
 // @Failure      404      {object}  models.ErrorResponse
 // @Failure      500      {object}  models.ErrorResponse
 // @Router       /api/v1/courses/{courseId} [delete]

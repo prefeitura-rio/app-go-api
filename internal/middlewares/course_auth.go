@@ -60,19 +60,30 @@ func CourseAuthorization() gin.HandlerFunc {
 	}
 }
 
-// CourseGestaoAuthorization guards course management reads that are not scoped
-// by CourseListFilter (GET /users/:userId/courses lists every course of an
-// orgao, drafts and courses under review included). Only total admins,
-// go:cursos:casa_civil and go:cursos:editor pass; anyone else (citizens,
-// other modules' profiles) gets 403.
+// hasCourseGestaoProfile reports whether the caller holds a profile that
+// manages courses and enrollments: total admin, go:cursos:casa_civil or
+// go:cursos:editor. It says nothing about the editor's orgao scope, which only
+// the RBAC middlewares (RBAC_ENABLED) check.
+func hasCourseGestaoProfile(c *gin.Context) bool {
+	return IsAdmin(c) || HasRole(c, "go:cursos:casa_civil") || isCursosEditor(c)
+}
+
+// CourseGestaoAuthorization guards the management routes of courses and
+// enrollments that no other always-on middleware covers (GET /users/:userId/courses
+// lists every course of an orgao, drafts and courses under review included;
+// GET/PUT/DELETE /courses/:courseId, send-to-review, request-deletion,
+// request-changes, the manual and bulk enrollment writes and the import job
+// status). Only total admins, go:cursos:casa_civil and go:cursos:editor pass;
+// anyone else (citizens, other modules' profiles) gets 403.
 //
 // Unlike CourseAuthorization it is applied always, regardless of
-// RBAC_ENABLED (DEV-506): with RBAC off the RBAC middlewares are no-ops and
-// any authenticated user would read unpublished courses of any secretaria.
-// With RBAC on, CourseOrgaoParamScope runs next and checks the editor's scope.
+// RBAC_ENABLED (DEV-506, DEV-1101): with RBAC off the RBAC middlewares are
+// no-ops and any authenticated user would read and write the courses and the
+// enrollments (CPF, name and contacts of the enrolled) of any secretaria. With
+// RBAC on, the RBAC middlewares run next and check the editor's orgao scope.
 func CourseGestaoAuthorization() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if IsAdmin(c) || HasRole(c, "go:cursos:casa_civil") || isCursosEditor(c) {
+		if hasCourseGestaoProfile(c) {
 			c.Next()
 			return
 		}
@@ -514,8 +525,17 @@ func digitsOnly(s string) string {
 	return string(b)
 }
 
-// IsEnrollmentListSelfAccess reports whether CourseEnrollmentListAccess allowed
-// the request because search CPF matches the JWT CPF (citizen self-read).
+// isEnrollmentListSelfSearch reports whether ?search= is the caller's own CPF
+// (digits-only compare, so a formatted CPF matches too). A token without CPF
+// never matches.
+func isEnrollmentListSelfSearch(c *gin.Context) bool {
+	cpfDigits := digitsOnly(GetUserCPF(c))
+	return cpfDigits != "" && digitsOnly(c.Query("search")) == cpfDigits
+}
+
+// IsEnrollmentListSelfAccess reports whether CourseEnrollmentListAccess (or
+// CourseEnrollmentListProfileAccess) allowed the request because search CPF
+// matches the JWT CPF (citizen self-read).
 func IsEnrollmentListSelfAccess(c *gin.Context) bool {
 	v, ok := c.Get(enrollmentListSelfAccessKey)
 	if !ok {
@@ -536,10 +556,7 @@ func IsEnrollmentListSelfAccess(c *gin.Context) bool {
 // course-wide enrollment summary (search already scopes the list).
 func CourseEnrollmentListAccess(loader courseLoaderFunc) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userCPF := GetUserCPF(c)
-		search := c.Query("search")
-		cpfDigits := digitsOnly(userCPF)
-		if cpfDigits != "" && digitsOnly(search) == cpfDigits {
+		if isEnrollmentListSelfSearch(c) {
 			id, err := strconv.Atoi(c.Param("courseId"))
 			if err != nil {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "ID do curso inválido"})
@@ -574,6 +591,79 @@ func CourseEnrollmentListAccess(loader courseLoaderFunc) gin.HandlerFunc {
 		}
 
 		c.JSON(http.StatusForbidden, gin.H{"error": "Sem permissão para acessar este recurso"})
+		c.Abort()
+	}
+}
+
+// CourseEnrollmentListProfileAccess is the always-on profile check of GET
+// /courses/:courseId/enrollments (DEV-1101): it lists the enrolled of a course,
+// CPF, name and contacts included. Only the Cursos profiles of
+// hasCourseGestaoProfile and the citizen reading their own record (?search= is
+// the JWT CPF) pass; anyone else gets 403 before the course is read.
+//
+// It does not check the editor's orgao scope nor that the course exists: with
+// RBAC_ENABLED on, CourseEnrollmentListAccess runs next and does. The self
+// access flag is set here too, so with RBAC off the self-read also omits the
+// course-wide enrollment summary.
+func CourseEnrollmentListProfileAccess() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if isEnrollmentListSelfSearch(c) {
+			c.Set(enrollmentListSelfAccessKey, true)
+			c.Next()
+			return
+		}
+
+		if hasCourseGestaoProfile(c) {
+			c.Next()
+			return
+		}
+
+		c.JSON(http.StatusForbidden, gin.H{"error": "Sem permissão para acessar este recurso"})
+		c.Abort()
+	}
+}
+
+// CourseEnrollmentSingleProfileAccess is the always-on profile check of GET and
+// DELETE /courses/:courseId/enrollments/:enrollmentId (DEV-1101): the Cursos
+// profiles of hasCourseGestaoProfile pass, and so does the citizen whose CPF
+// (JWT) owns the enrollment (the Superapp reads and cancels the own
+// enrollment). Anyone else gets 403.
+//
+// It does not check the editor's orgao scope: with RBAC_ENABLED on,
+// CourseEnrollmentSingleAccess runs next and does. The enrollment is looked up
+// only for a caller without a Cursos profile, so the staff pays no extra read.
+func CourseEnrollmentSingleProfileAccess(enrollmentCPFLoader enrollmentCPFLoaderFunc) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if hasCourseGestaoProfile(c) {
+			c.Next()
+			return
+		}
+
+		enrollmentID, err := uuid.Parse(c.Param("enrollmentId"))
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "ID da inscrição inválido"})
+			c.Abort()
+			return
+		}
+
+		enrollmentCPF, found, err := enrollmentCPFLoader(c.Request.Context(), enrollmentID)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao verificar inscrição"})
+			c.Abort()
+			return
+		}
+		if !found {
+			c.JSON(http.StatusNotFound, gin.H{"error": "inscrição não encontrada"})
+			c.Abort()
+			return
+		}
+
+		if userCPF := GetUserCPF(c); userCPF != "" && enrollmentCPF == userCPF {
+			c.Next()
+			return
+		}
+
+		c.JSON(http.StatusForbidden, gin.H{"error": "Acesso negado"})
 		c.Abort()
 	}
 }
