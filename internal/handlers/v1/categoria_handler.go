@@ -37,8 +37,8 @@ func (h *CategoriaHandler) WithCache(cache *cache.ReferenceDataCache) *Categoria
 // @Produce      json
 // @Param        request  body      models.Categoria  true  "Dados da categoria"
 // @Success      201      {object}  models.Categoria
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/categorias [post]
 func (h *CategoriaHandler) Create(c *gin.Context) {
 	h.CRUDHandler.Create(c)
@@ -54,7 +54,7 @@ func (h *CategoriaHandler) Create(c *gin.Context) {
 // @Param        daysTolerance   query     int   false  "Dias de tolerância após vencimento da inscrição (default: 30)"
 // @Param        isVisible       query     bool  false  "Filtrar cursos visíveis (default: true)"
 // @Success      200             {object}  object{data=[]models.Categoria,meta=object{page=int,page_size=int,total=int}}
-// @Failure      500             {object}  models.ErrorResponse
+// @Failure      500             {object}  response.ErrorResponse
 // @Router       /api/v1/categorias [get]
 func (h *CategoriaHandler) List(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -107,9 +107,9 @@ func (h *CategoriaHandler) List(c *gin.Context) {
 // @Produce      json
 // @Param        id   path      int  true  "ID da categoria"
 // @Success      200  {object}  models.Categoria
-// @Failure      400  {object}  models.ErrorResponse
-// @Failure      404  {object}  models.ErrorResponse
-// @Failure      500  {object}  models.ErrorResponse
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      404  {object}  response.ErrorResponse
+// @Failure      500  {object}  response.ErrorResponse
 // @Router       /api/v1/categorias/{id} [get]
 func (h *CategoriaHandler) GetByID(c *gin.Context) {
 	h.CRUDHandler.GetByID(c)
@@ -123,9 +123,9 @@ func (h *CategoriaHandler) GetByID(c *gin.Context) {
 // @Param        id       path      int               true  "ID da categoria"
 // @Param        request  body      models.Categoria  true  "Dados da categoria"
 // @Success      200      {object}  models.Categoria
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      404      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      404      {object}  response.ErrorResponse
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/categorias/{id} [put]
 func (h *CategoriaHandler) Update(c *gin.Context) {
 	h.CRUDHandler.Update(c)
@@ -137,9 +137,9 @@ func (h *CategoriaHandler) Update(c *gin.Context) {
 // @Produce      json
 // @Param        id   path      int  true  "ID da categoria"
 // @Success      200  {object}  object{message=string}
-// @Failure      400  {object}  models.ErrorResponse
-// @Failure      404  {object}  models.ErrorResponse
-// @Failure      500  {object}  models.ErrorResponse
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      404  {object}  response.ErrorResponse
+// @Failure      500  {object}  response.ErrorResponse
 // @Router       /api/v1/categorias/{id} [delete]
 func (h *CategoriaHandler) Delete(c *gin.Context) {
 	h.CRUDHandler.Delete(c)

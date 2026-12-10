@@ -46,11 +46,11 @@ func NewPropostaMEIHandler(
 // @Param        id              path      int                 true  "ID da oportunidade"
 // @Param        request         body      models.PropostaMEI  true  "Dados da proposta"
 // @Success      201             {object}  models.PropostaMEI
-// @Failure      400             {object}  models.ErrorResponse
-// @Failure      401             {object}  models.ErrorResponse "Token não fornecido"
-// @Failure      403             {object}  models.ErrorResponse "CNPJ não pertence ao usuário ou CNAE incompatível"
-// @Failure      404             {object}  models.ErrorResponse "Oportunidade não encontrada"
-// @Failure      503             {object}  models.ErrorResponse "Erro ao validar CNPJs"
+// @Failure      400             {object}  response.ErrorResponse
+// @Failure      401             {object}  response.ErrorResponse "Token não fornecido"
+// @Failure      403             {object}  response.ErrorResponse "CNPJ não pertence ao usuário ou CNAE incompatível"
+// @Failure      404             {object}  response.ErrorResponse "Oportunidade não encontrada"
+// @Failure      503             {object}  response.ErrorResponse "Erro ao validar CNPJs"
 // @Router       /api/v1/oportunidades-mei/{id}/propostas [post]
 func (h *PropostaMEIHandler) Create(c *gin.Context) {
 	oportunidadeID, err := strconv.Atoi(c.Param("id"))
@@ -93,10 +93,10 @@ func (h *PropostaMEIHandler) Create(c *gin.Context) {
 // @Param        id              path      int     true  "ID da oportunidade"
 // @Param        propostaId      path      string  true  "UUID da proposta"
 // @Success      200             {object}  models.PropostaMEI
-// @Failure      400             {object}  models.ErrorResponse
-// @Failure      403             {object}  models.ErrorResponse "Acesso negado: não é dono do CNPJ"
-// @Failure      404             {object}  models.ErrorResponse
-// @Failure      500             {object}  models.ErrorResponse
+// @Failure      400             {object}  response.ErrorResponse
+// @Failure      403             {object}  response.ErrorResponse "Acesso negado: não é dono do CNPJ"
+// @Failure      404             {object}  response.ErrorResponse
+// @Failure      500             {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei/{id}/propostas/{propostaId} [get]
 func (h *PropostaMEIHandler) GetByID(c *gin.Context) {
 	propostaID, err := uuid.Parse(c.Param("propostaId"))
@@ -143,10 +143,10 @@ func (h *PropostaMEIHandler) GetByID(c *gin.Context) {
 // @Param        propostaId      path      string  true  "UUID da proposta"
 // @Param        request         body      object  true  "Dados para atualização: {\"valor_proposta\": 1500.00}"
 // @Success      200             {object}  models.PropostaMEI
-// @Failure      400             {object}  models.ErrorResponse
-// @Failure      403             {object}  models.ErrorResponse "Acesso negado"
-// @Failure      404             {object}  models.ErrorResponse
-// @Failure      500             {object}  models.ErrorResponse
+// @Failure      400             {object}  response.ErrorResponse
+// @Failure      403             {object}  response.ErrorResponse "Acesso negado"
+// @Failure      404             {object}  response.ErrorResponse
+// @Failure      500             {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei/{id}/propostas/{propostaId} [put]
 func (h *PropostaMEIHandler) Update(c *gin.Context) {
 	oportunidadeID, err := strconv.Atoi(c.Param("id"))
@@ -215,9 +215,9 @@ func (h *PropostaMEIHandler) Update(c *gin.Context) {
 // @Param        id              path      int                                     true  "ID da oportunidade"
 // @Param        request         body      models.PropostaStatusUpdateRequest      true  "Dados para atualização"
 // @Success      200             {object}  models.PropostaStatusUpdateResponse
-// @Failure      400             {object}  models.ErrorResponse
-// @Failure      403             {object}  models.ErrorResponse "Acesso negado"
-// @Failure      500             {object}  models.ErrorResponse
+// @Failure      400             {object}  response.ErrorResponse
+// @Failure      403             {object}  response.ErrorResponse "Acesso negado"
+// @Failure      500             {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei/{id}/propostas/status [put]
 func (h *PropostaMEIHandler) UpdateStatusBulk(c *gin.Context) {
 	_, err := strconv.Atoi(c.Param("id"))
@@ -264,9 +264,9 @@ func (h *PropostaMEIHandler) UpdateStatusBulk(c *gin.Context) {
 // @Param        propostaId      path      string  true  "UUID da proposta"
 // @Param        request         body      object  true  "Status: {\"status\": \"approved\" | \"rejected\"}"
 // @Success      200             {object}  models.PropostaMEI
-// @Failure      400             {object}  models.ErrorResponse
-// @Failure      403             {object}  models.ErrorResponse "Acesso negado"
-// @Failure      500             {object}  models.ErrorResponse
+// @Failure      400             {object}  response.ErrorResponse
+// @Failure      403             {object}  response.ErrorResponse "Acesso negado"
+// @Failure      500             {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei/{id}/propostas/{propostaId}/status [put]
 func (h *PropostaMEIHandler) UpdateStatus(c *gin.Context) {
 	propostaID, err := uuid.Parse(c.Param("propostaId"))
@@ -313,10 +313,10 @@ func (h *PropostaMEIHandler) UpdateStatus(c *gin.Context) {
 // @Param        id              path      int     true  "ID da oportunidade"
 // @Param        propostaId      path      string  true  "UUID da proposta"
 // @Success      200             {object}  object
-// @Failure      400             {object}  models.ErrorResponse
-// @Failure      403             {object}  models.ErrorResponse "Acesso negado"
-// @Failure      404             {object}  models.ErrorResponse
-// @Failure      500             {object}  models.ErrorResponse
+// @Failure      400             {object}  response.ErrorResponse
+// @Failure      403             {object}  response.ErrorResponse "Acesso negado"
+// @Failure      404             {object}  response.ErrorResponse
+// @Failure      500             {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei/{id}/propostas/{propostaId} [delete]
 func (h *PropostaMEIHandler) Delete(c *gin.Context) {
 	propostaID, err := uuid.Parse(c.Param("propostaId"))
@@ -371,8 +371,8 @@ func (h *PropostaMEIHandler) Delete(c *gin.Context) {
 // @Param        cnpj            query     string  false  "Buscar por CNPJ"
 // @Param        status          query     string  false  "Filtrar por status (submitted, approved, rejected)"
 // @Success      200             {object}  object
-// @Failure      403             {object}  models.ErrorResponse "Acesso negado"
-// @Failure      500             {object}  models.ErrorResponse
+// @Failure      403             {object}  response.ErrorResponse "Acesso negado"
+// @Failure      500             {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei/{id}/propostas [get]
 func (h *PropostaMEIHandler) List(c *gin.Context) {
 	oportunidadeID, err := strconv.Atoi(c.Param("id"))
@@ -424,9 +424,9 @@ func (h *PropostaMEIHandler) List(c *gin.Context) {
 // @Param        page          query     int     false  "Número da página (default: 1)"
 // @Param        pageSize      query     int     false  "Tamanho da página (default: 10, max: 1000)"
 // @Success      200           {object}  object
-// @Failure      400           {object}  models.ErrorResponse
-// @Failure      403           {object}  models.ErrorResponse "Acesso negado"
-// @Failure      500           {object}  models.ErrorResponse
+// @Failure      400           {object}  response.ErrorResponse
+// @Failure      403           {object}  response.ErrorResponse "Acesso negado"
+// @Failure      500           {object}  response.ErrorResponse
 // @Router       /api/v1/propostas-mei/por-empresa [get]
 func (h *PropostaMEIHandler) ListByMEIEmpresa(c *gin.Context) {
 	meiEmpresaID := c.Query("meiEmpresaId")

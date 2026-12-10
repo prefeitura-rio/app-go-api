@@ -31,8 +31,8 @@ func (h *EscolaridadeHandler) WithCache(cache *cache.ReferenceDataCache) *Escola
 // @Produce      json
 // @Param        request  body      models.Escolaridade  true  "Dados da escolaridade"
 // @Success      201      {object}  models.Escolaridade
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/escolaridades [post]
 func (h *EscolaridadeHandler) Create(c *gin.Context) {
 	h.CRUDHandler.Create(c)
@@ -45,7 +45,7 @@ func (h *EscolaridadeHandler) Create(c *gin.Context) {
 // @Param        page      query     int  false  "Número da página (default: 1)"
 // @Param        pageSize  query     int  false  "Tamanho da página (default: 10)"
 // @Success      200       {object}  object{data=[]models.Escolaridade,meta=object{page=int,page_size=int,total=int}}
-// @Failure      500       {object}  models.ErrorResponse
+// @Failure      500       {object}  response.ErrorResponse
 // @Router       /api/v1/escolaridades [get]
 func (h *EscolaridadeHandler) List(c *gin.Context) {
 	h.CRUDHandler.List(c)
@@ -57,9 +57,9 @@ func (h *EscolaridadeHandler) List(c *gin.Context) {
 // @Produce      json
 // @Param        id   path      int  true  "ID da escolaridade"
 // @Success      200  {object}  models.Escolaridade
-// @Failure      400  {object}  models.ErrorResponse
-// @Failure      404  {object}  models.ErrorResponse
-// @Failure      500  {object}  models.ErrorResponse
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      404  {object}  response.ErrorResponse
+// @Failure      500  {object}  response.ErrorResponse
 // @Router       /api/v1/escolaridades/{id} [get]
 func (h *EscolaridadeHandler) GetByID(c *gin.Context) {
 	h.CRUDHandler.GetByID(c)
@@ -73,9 +73,9 @@ func (h *EscolaridadeHandler) GetByID(c *gin.Context) {
 // @Param        id       path      int                  true  "ID da escolaridade"
 // @Param        request  body      models.Escolaridade  true  "Dados da escolaridade"
 // @Success      200      {object}  models.Escolaridade
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      404      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      404      {object}  response.ErrorResponse
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/escolaridades/{id} [put]
 func (h *EscolaridadeHandler) Update(c *gin.Context) {
 	h.CRUDHandler.Update(c)
@@ -87,9 +87,9 @@ func (h *EscolaridadeHandler) Update(c *gin.Context) {
 // @Produce      json
 // @Param        id   path      int  true  "ID da escolaridade"
 // @Success      200  {object}  object{message=string}
-// @Failure      400  {object}  models.ErrorResponse
-// @Failure      404  {object}  models.ErrorResponse
-// @Failure      500  {object}  models.ErrorResponse
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      404  {object}  response.ErrorResponse
+// @Failure      500  {object}  response.ErrorResponse
 // @Router       /api/v1/escolaridades/{id} [delete]
 func (h *EscolaridadeHandler) Delete(c *gin.Context) {
 	h.CRUDHandler.Delete(c)
