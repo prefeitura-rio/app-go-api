@@ -65,7 +65,9 @@ func ProvideEmpVagaService(
 	empresaRepo *empRepository.EmpresaRepository,
 	candidaturaRepo *empRepository.CandidaturaRepository,
 ) *empServices.VagaService {
-	return empServices.NewVagaService(vagaRepo, empresaRepo, candidaturaRepo)
+	service := empServices.NewVagaService(vagaRepo, empresaRepo, candidaturaRepo)
+	service.SetRecomendacao(vagaRepo, candidaturaRepo)
+	return service
 }
 
 // ProvideEmpEtapaService creates empregabilidade EtapaService
