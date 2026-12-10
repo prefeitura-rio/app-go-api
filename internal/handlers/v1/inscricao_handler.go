@@ -256,7 +256,7 @@ func (h *InscricaoHandler) Create(c *gin.Context) {
 }
 
 // @Summary      Listar inscrições de um curso
-// @Description  Retorna lista paginada de inscrições de um curso específico
+// @Description  Retorna lista paginada de inscrições de um curso específico. Só admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado) listam as inscrições do curso; o cidadão só lê o próprio registro, com search igual ao próprio CPF. Os demais recebem 403, com o RBAC ligado ou desligado.
 // @Tags         inscricoes
 // @Produce      json
 // @Param        courseId path      int     true   "ID do curso"
@@ -266,6 +266,7 @@ func (h *InscricaoHandler) Create(c *gin.Context) {
 // @Param        search   query     string  false  "Buscar por CPF, nome ou email"
 // @Success      200      {object}  object
 // @Failure      400      {object}  models.ErrorResponse
+// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor) e sem search igual ao próprio CPF, ou curso de outro órgão (editor)"
 // @Failure      500      {object}  models.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments [get]
 func (h *InscricaoHandler) List(c *gin.Context) {
@@ -414,7 +415,7 @@ func (h *InscricaoHandler) Update(c *gin.Context) {
 }
 
 // @Summary      Atualizar status de múltiplas inscrições
-// @Description  Atualiza o status de várias inscrições de uma vez (aprovação em lote)
+// @Description  Atualiza o status de várias inscrições de uma vez (aprovação em lote). Só admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado.
 // @Tags         inscricoes
 // @Accept       json
 // @Produce      json
@@ -422,6 +423,7 @@ func (h *InscricaoHandler) Update(c *gin.Context) {
 // @Param        request  body      models.EnrollmentStatusUpdateRequest true  "Dados para atualização"
 // @Success      200      {object}  models.EnrollmentStatusUpdateResponse
 // @Failure      400      {object}  models.ErrorResponse
+// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)"
 // @Failure      500      {object}  models.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/status [put]
 func (h *InscricaoHandler) UpdateStatus(c *gin.Context) {
@@ -557,7 +559,7 @@ func (h *InscricaoHandler) UpdateIndividualStatus(c *gin.Context) {
 }
 
 // @Summary      Obter inscrição por ID
-// @Description  Retorna dados completos de uma inscrição específica
+// @Description  Retorna dados completos de uma inscrição específica. Lê a inscrição o cidadão dono dela (CPF do token) e, com perfil de Cursos, admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado.
 // @Tags         inscricoes
 // @Produce      json
 // @Param        courseId     path      int     true  "ID do curso"
@@ -677,13 +679,14 @@ func (h *InscricaoHandler) UpdateCertificate(c *gin.Context) {
 }
 
 // @Summary      Excluir inscrição
-// @Description  Remove uma inscrição específica
+// @Description  Remove uma inscrição específica (exclusão definitiva). Exclui a inscrição o cidadão dono dela (CPF do token, que a cancela assim) e, com perfil de Cursos, admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado.
 // @Tags         inscricoes
 // @Produce      json
 // @Param        courseId     path      int     true  "ID do curso"
 // @Param        enrollmentId path      string  true  "UUID da inscrição"
 // @Success      200          {object}  object
 // @Failure      400          {object}  models.ErrorResponse
+// @Failure      403          {object}  models.ErrorResponse  "Inscrição de outro cidadão sem perfil de Cursos, ou curso de outro órgão (editor)"
 // @Failure      404          {object}  models.ErrorResponse
 // @Failure      500          {object}  models.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/{enrollmentId} [delete]
@@ -727,7 +730,7 @@ func (h *InscricaoHandler) Delete(c *gin.Context) {
 }
 
 // @Summary      Criar inscrição manual
-// @Description  Cria uma inscrição manual no curso (para uso do admin). Aplica mesmas validações do endpoint regular.
+// @Description  Cria uma inscrição manual no curso (para uso do admin). Aplica mesmas validações do endpoint regular. Só admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado.
 // @Tags         inscricoes
 // @Accept       json
 // @Produce      json
@@ -735,6 +738,7 @@ func (h *InscricaoHandler) Delete(c *gin.Context) {
 // @Param        request  body      models.Inscricao  true  "Dados da inscrição (nome, cpf, idade, telefone, email, endereço, bairro)"
 // @Success      201      {object}  models.Inscricao
 // @Failure      400      {object}  models.ErrorResponse
+// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)"
 // @Failure      409      {object}  models.ErrorResponse
 // @Failure      500      {object}  models.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/manual [post]
@@ -781,7 +785,7 @@ func (h *InscricaoHandler) CreateManual(c *gin.Context) {
 }
 
 // @Summary      Importar inscrições via CSV/XLSX
-// @Description  Faz upload de arquivo CSV ou XLSX para importar inscrições em lote. Processamento assíncrono.
+// @Description  Faz upload de arquivo CSV ou XLSX para importar inscrições em lote. Processamento assíncrono. Só admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado.
 // @Tags         inscricoes
 // @Accept       multipart/form-data
 // @Produce      json
@@ -789,6 +793,7 @@ func (h *InscricaoHandler) CreateManual(c *gin.Context) {
 // @Param        file     formData  file   true  "Arquivo CSV ou XLSX com as inscrições"
 // @Success      202      {object}  object "Job ID para acompanhar o progresso"
 // @Failure      400      {object}  models.ErrorResponse
+// @Failure      403      {object}  models.ErrorResponse  "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)"
 // @Failure      500      {object}  models.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/import [post]
 func (h *InscricaoHandler) Import(c *gin.Context) {

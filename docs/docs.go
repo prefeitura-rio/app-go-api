@@ -1282,7 +1282,7 @@ const docTemplate = `{
         },
         "/api/v1/courses/{courseId}": {
             "get": {
-                "description": "Retorna dados completos de um curso específico",
+                "description": "Retorna dados completos de um curso específico, rascunhos e cursos em revisão incluídos. Só admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado. O curso público é lido em GET /api/public/courses/{courseId}.",
                 "produces": [
                     "application/json"
                 ],
@@ -1308,6 +1308,12 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)",
                         "schema": {
                             "$ref": "#/definitions/models.ErrorResponse"
                         }
@@ -1370,7 +1376,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Mudança de status sem a curadoria (admin total ou go:cursos:casa_civil), ou órgão fora do escopo do Editor",
+                        "description": "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), mudança de status sem a curadoria (admin total ou go:cursos:casa_civil), ou órgão fora do escopo do Editor",
                         "schema": {
                             "$ref": "#/definitions/models.ErrorResponse"
                         }
@@ -1427,7 +1433,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Curso fora de rascunho sem a curadoria (admin total ou go:cursos:casa_civil), ou curso de outra secretaria",
+                        "description": "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), curso fora de rascunho sem a curadoria (admin total ou go:cursos:casa_civil), ou curso de outra secretaria",
                         "schema": {
                             "$ref": "#/definitions/models.ErrorResponse"
                         }
@@ -1449,7 +1455,7 @@ const docTemplate = `{
         },
         "/api/v1/courses/{courseId}/enrollments": {
             "get": {
-                "description": "Retorna lista paginada de inscrições de um curso específico",
+                "description": "Retorna lista paginada de inscrições de um curso específico. Só admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado) listam as inscrições do curso; o cidadão só lê o próprio registro, com search igual ao próprio CPF. Os demais recebem 403, com o RBAC ligado ou desligado.",
                 "produces": [
                     "application/json"
                 ],
@@ -1499,6 +1505,12 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor) e sem search igual ao próprio CPF, ou curso de outro órgão (editor)",
                         "schema": {
                             "$ref": "#/definitions/models.ErrorResponse"
                         }
@@ -1571,7 +1583,7 @@ const docTemplate = `{
         },
         "/api/v1/courses/{courseId}/enrollments/import": {
             "post": {
-                "description": "Faz upload de arquivo CSV ou XLSX para importar inscrições em lote. Processamento assíncrono.",
+                "description": "Faz upload de arquivo CSV ou XLSX para importar inscrições em lote. Processamento assíncrono. Só admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -1611,6 +1623,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/models.ErrorResponse"
                         }
                     },
+                    "403": {
+                        "description": "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -1622,7 +1640,7 @@ const docTemplate = `{
         },
         "/api/v1/courses/{courseId}/enrollments/manual": {
             "post": {
-                "description": "Cria uma inscrição manual no curso (para uso do admin). Aplica mesmas validações do endpoint regular.",
+                "description": "Cria uma inscrição manual no curso (para uso do admin). Aplica mesmas validações do endpoint regular. Só admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1664,6 +1682,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/models.ErrorResponse"
                         }
                     },
+                    "403": {
+                        "description": "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
                     "409": {
                         "description": "Conflict",
                         "schema": {
@@ -1681,7 +1705,7 @@ const docTemplate = `{
         },
         "/api/v1/courses/{courseId}/enrollments/status": {
             "put": {
-                "description": "Atualiza o status de várias inscrições de uma vez (aprovação em lote)",
+                "description": "Atualiza o status de várias inscrições de uma vez (aprovação em lote). Só admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1723,6 +1747,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/models.ErrorResponse"
                         }
                     },
+                    "403": {
+                        "description": "Sem perfil de Cursos (admin total, go:cursos:casa_civil ou go:cursos:editor), ou curso de outro órgão (editor)",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -1734,7 +1764,7 @@ const docTemplate = `{
         },
         "/api/v1/courses/{courseId}/enrollments/{enrollmentId}": {
             "get": {
-                "description": "Retorna dados completos de uma inscrição específica",
+                "description": "Retorna dados completos de uma inscrição específica. Lê a inscrição o cidadão dono dela (CPF do token) e, com perfil de Cursos, admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado.",
                 "produces": [
                     "application/json"
                 ],
@@ -1856,7 +1886,7 @@ const docTemplate = `{
                 }
             },
             "delete": {
-                "description": "Remove uma inscrição específica",
+                "description": "Remove uma inscrição específica (exclusão definitiva). Exclui a inscrição o cidadão dono dela (CPF do token, que a cancela assim) e, com perfil de Cursos, admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado.",
                 "produces": [
                     "application/json"
                 ],
@@ -1889,6 +1919,12 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Inscrição de outro cidadão sem perfil de Cursos, ou curso de outro órgão (editor)",
                         "schema": {
                             "$ref": "#/definitions/models.ErrorResponse"
                         }
