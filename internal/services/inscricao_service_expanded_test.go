@@ -287,7 +287,7 @@ func TestInscricaoService_BatchOperationsEdgeCases(t *testing.T) {
 					Status:  models.StatusInscricaoPending,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				return 1, nil
 			},
 		}
@@ -300,7 +300,7 @@ func TestInscricaoService_BatchOperationsEdgeCases(t *testing.T) {
 
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus with one ID failed: %v", err)
 		}
@@ -324,7 +324,7 @@ func TestInscricaoService_BatchOperationsEdgeCases(t *testing.T) {
 					Status:  models.StatusInscricaoPending,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				if len(inscricaoIDs) != 100 {
 					t.Errorf("Expected 100 IDs, got %d", len(inscricaoIDs))
 				}
@@ -340,7 +340,7 @@ func TestInscricaoService_BatchOperationsEdgeCases(t *testing.T) {
 
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus with large batch failed: %v", err)
 		}
@@ -360,7 +360,7 @@ func TestInscricaoService_BatchOperationsEdgeCases(t *testing.T) {
 					Status:  models.StatusInscricaoPending,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				// Simulate no rows updated (e.g., all already in target status)
 				return 0, nil
 			},
@@ -374,7 +374,7 @@ func TestInscricaoService_BatchOperationsEdgeCases(t *testing.T) {
 
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus should not fail with 0 updates: %v", err)
 		}

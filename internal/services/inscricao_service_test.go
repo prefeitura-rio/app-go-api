@@ -23,7 +23,7 @@ type MockInscricaoRepository struct {
 	ExistsByCPFAndCursoFunc  func(ctx context.Context, cpf string, cursoID int) (bool, error)
 	GetByCursoIDFunc         func(ctx context.Context, cursoID int, filter map[string]interface{}, limit, offset int) ([]*models.Inscricao, int, error)
 	UpdateStatusFunc         func(ctx context.Context, inscricaoID uuid.UUID, status models.StatusInscricao, reason, adminNotes string) error
-	UpdateMultipleStatusFunc func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error)
+	UpdateMultipleStatusFunc func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error)
 	GetSummaryByCursoIDFunc  func(ctx context.Context, cursoID int) (*models.EnrollmentSummary, error)
 	ListByCPFFunc            func(ctx context.Context, cpf string, filter map[string]interface{}, offset, limit int) ([]*models.Inscricao, int, error)
 	UpdateCertificateFunc    func(ctx context.Context, inscricaoID uuid.UUID, certificateURL string) error
@@ -80,9 +80,9 @@ func (m *MockInscricaoRepository) UpdateStatus(ctx context.Context, inscricaoID 
 	return nil
 }
 
-func (m *MockInscricaoRepository) UpdateMultipleStatus(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+func (m *MockInscricaoRepository) UpdateMultipleStatus(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 	if m.UpdateMultipleStatusFunc != nil {
-		return m.UpdateMultipleStatusFunc(ctx, inscricaoIDs, status, reason, adminNotes)
+		return m.UpdateMultipleStatusFunc(ctx, cursoID, inscricaoIDs, status, reason, adminNotes)
 	}
 	return len(inscricaoIDs), nil
 }
@@ -534,7 +534,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 					Status:  models.StatusInscricaoPending,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				return len(inscricaoIDs), nil
 			},
 		}
@@ -547,7 +547,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus failed: %v", err)
 		}
@@ -562,7 +562,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		_, err := svc.UpdateMultipleStatus(ctx, []uuid.UUID{}, models.StatusInscricaoApproved, "", "")
+		_, err := svc.UpdateMultipleStatus(ctx, 1, []uuid.UUID{}, models.StatusInscricaoApproved, "", "")
 		if err == nil {
 			t.Error("Expected error when list is empty")
 		}
@@ -579,7 +579,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 					Status:  models.StatusInscricaoPending,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				return 0, errors.New("bulk update failed")
 			},
 		}
@@ -588,7 +588,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err == nil {
 			t.Error("Expected database error")
 		}
@@ -608,7 +608,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 					Status:  models.StatusInscricaoPending,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				// Partial success: only 2 out of 3 updated
 				return 2, nil
 			},
@@ -622,7 +622,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus failed: %v", err)
 		}
@@ -649,7 +649,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 				// Second call fails
 				return nil, errors.New("database error")
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				return len(inscricaoIDs), nil
 			},
 		}
@@ -663,7 +663,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
 		// Should still succeed despite GetByID error during email collection
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus should succeed even with email collection errors: %v", err)
 		}
@@ -683,7 +683,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 					Status:  models.StatusInscricaoPending,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				if status != models.StatusInscricaoRejected {
 					t.Errorf("Expected status REJECTED, got %s", status)
 				}
@@ -699,7 +699,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoRejected, "Rejected reason", "Admin notes")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoRejected, "Rejected reason", "Admin notes")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus failed: %v", err)
 		}
@@ -719,7 +719,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 					Status:  models.StatusInscricaoPending,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				return len(inscricaoIDs), nil
 			},
 		}
@@ -729,7 +729,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
 		// Update to pending (not approved/rejected) - should not trigger email collection
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoPending, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoPending, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus failed: %v", err)
 		}
@@ -749,7 +749,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 					Status:  models.StatusInscricaoApproved,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				if status != models.StatusInscricaoConcluded {
 					t.Errorf("Expected status CONCLUDED, got %s", status)
 				}
@@ -761,7 +761,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoConcluded, "", "Curso concluído")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoConcluded, "", "Curso concluído")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus failed: %v", err)
 		}
@@ -784,7 +784,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 					Status:  models.StatusInscricaoPending,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				return len(inscricaoIDs), nil
 			},
 		}
@@ -794,7 +794,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 		// No email notification service
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus failed: %v", err)
 		}
@@ -818,7 +818,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 					Status:  models.StatusInscricaoPending,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				// Simulate zero rows updated (maybe due to concurrent update or constraint)
 				return 0, nil
 			},
@@ -828,7 +828,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus failed: %v", err)
 		}
@@ -848,7 +848,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 					Status:  models.StatusInscricaoApproved, // Already approved
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				return len(inscricaoIDs), nil
 			},
 		}
@@ -862,7 +862,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
 		// Update to same status - should collect emails but skip sending
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus failed: %v", err)
 		}
@@ -883,7 +883,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 					Email:   "user@example.com",
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				return 1, nil
 			},
 		}
@@ -897,7 +897,7 @@ func TestInscricaoService_UpdateMultipleStatus(t *testing.T) {
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
 		// Should still succeed even if curso lookup fails during email sending
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus should succeed even if curso lookup fails: %v", err)
 		}
@@ -2974,7 +2974,7 @@ func TestInscricaoService_UpdateMultipleStatus_AdditionalCases(t *testing.T) {
 					Status:  models.StatusInscricaoApproved,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				return len(inscricaoIDs), nil
 			},
 		}
@@ -2984,7 +2984,7 @@ func TestInscricaoService_UpdateMultipleStatus_AdditionalCases(t *testing.T) {
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
 		// Cancelled status should not trigger email collection
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoCancelled, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoCancelled, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus failed: %v", err)
 		}
@@ -3004,7 +3004,7 @@ func TestInscricaoService_UpdateMultipleStatus_AdditionalCases(t *testing.T) {
 					Status:  models.StatusInscricaoPending,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				return len(inscricaoIDs), nil
 			},
 		}
@@ -3018,7 +3018,7 @@ func TestInscricaoService_UpdateMultipleStatus_AdditionalCases(t *testing.T) {
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
 		// Should succeed despite curso fetch error (email is best-effort)
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus should succeed even if email fails: %v", err)
 		}
@@ -3038,7 +3038,7 @@ func TestInscricaoService_UpdateMultipleStatus_AdditionalCases(t *testing.T) {
 					Status:  models.StatusInscricaoPending,
 				}, nil
 			},
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				if reason != "Failed requirements" {
 					t.Errorf("Expected reason 'Failed requirements', got %s", reason)
 				}
@@ -3054,7 +3054,7 @@ func TestInscricaoService_UpdateMultipleStatus_AdditionalCases(t *testing.T) {
 
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoRejected, "Failed requirements", "Internal notes")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoRejected, "Failed requirements", "Internal notes")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus failed: %v", err)
 		}
@@ -3067,7 +3067,7 @@ func TestInscricaoService_UpdateMultipleStatus_AdditionalCases(t *testing.T) {
 		ids := []uuid.UUID{uuid.New()}
 
 		inscricaoRepo := &MockInscricaoRepository{
-			UpdateMultipleStatusFunc: func(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+			UpdateMultipleStatusFunc: func(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 				return len(inscricaoIDs), nil
 			},
 		}
@@ -3077,7 +3077,7 @@ func TestInscricaoService_UpdateMultipleStatus_AdditionalCases(t *testing.T) {
 		// No email service configured
 		svc := services.NewInscricaoServiceWithInterface(inscricaoRepo, cursoRepo, nil, nil, nil, &config.AppConfig{})
 
-		count, err := svc.UpdateMultipleStatus(ctx, ids, models.StatusInscricaoApproved, "", "")
+		count, err := svc.UpdateMultipleStatus(ctx, 1, ids, models.StatusInscricaoApproved, "", "")
 		if err != nil {
 			t.Fatalf("UpdateMultipleStatus should work without email service: %v", err)
 		}

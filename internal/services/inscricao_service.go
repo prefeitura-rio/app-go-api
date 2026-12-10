@@ -469,7 +469,10 @@ func (s *InscricaoService) UpdateStatus(ctx context.Context, inscricaoID uuid.UU
 	return nil
 }
 
-func (s *InscricaoService) UpdateMultipleStatus(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+// UpdateMultipleStatus muda o status das inscrições do curso cursoID. O ID de uma
+// inscrição de outro curso não é gravado nem gera e-mail: fica de fora como um ID
+// inexistente, e o total devolvido é só o das inscrições alteradas (DEV-1100).
+func (s *InscricaoService) UpdateMultipleStatus(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 	// Validate at least one ID provided
 	if len(inscricaoIDs) == 0 {
 		return 0, apperrors.Invalid("nenhuma inscrição selecionada")
@@ -485,7 +488,7 @@ func (s *InscricaoService) UpdateMultipleStatus(ctx context.Context, inscricaoID
 	if s.emailNotificationService != nil && (status == models.StatusInscricaoApproved || status == models.StatusInscricaoRejected || status == models.StatusInscricaoConcluded) {
 		for _, id := range inscricaoIDs {
 			inscricao, err := s.repo.GetByID(ctx, id)
-			if err == nil && inscricao != nil {
+			if err == nil && inscricao != nil && inscricao.CursoID == cursoID {
 				enrollmentsForEmail = append(enrollmentsForEmail, emailData{
 					inscricao: inscricao,
 					oldStatus: inscricao.Status,
@@ -495,7 +498,7 @@ func (s *InscricaoService) UpdateMultipleStatus(ctx context.Context, inscricaoID
 	}
 
 	// Update statuses
-	updatedCount, err := s.repo.UpdateMultipleStatus(ctx, inscricaoIDs, status, reason, adminNotes)
+	updatedCount, err := s.repo.UpdateMultipleStatus(ctx, cursoID, inscricaoIDs, status, reason, adminNotes)
 	if err != nil {
 		return updatedCount, err
 	}
