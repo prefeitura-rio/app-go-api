@@ -414,7 +414,7 @@ func (h *InscricaoHandler) Update(c *gin.Context) {
 }
 
 // @Summary      Atualizar status de múltiplas inscrições
-// @Description  Atualiza o status de várias inscrições de uma vez (aprovação em lote)
+// @Description  Atualiza o status de várias inscrições de uma vez (aprovação em lote). Só admin total, casa civil e editor de cursos do órgão do curso; o cidadão cancela a própria inscrição pela rota individual. Só altera inscrições do curso do caminho: o ID de uma inscrição de outro curso é ignorado e não entra em updated_count.
 // @Tags         inscricoes
 // @Accept       json
 // @Produce      json
@@ -422,10 +422,11 @@ func (h *InscricaoHandler) Update(c *gin.Context) {
 // @Param        request  body      models.EnrollmentStatusUpdateRequest true  "Dados para atualização"
 // @Success      200      {object}  models.EnrollmentStatusUpdateResponse
 // @Failure      400      {object}  models.ErrorResponse
+// @Failure      403      {object}  models.ErrorResponse
 // @Failure      500      {object}  models.ErrorResponse
 // @Router       /api/v1/courses/{courseId}/enrollments/status [put]
 func (h *InscricaoHandler) UpdateStatus(c *gin.Context) {
-	_, err := strconv.Atoi(c.Param("courseId"))
+	courseID, err := strconv.Atoi(c.Param("courseId"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "ID do curso inválido"})
 		return
@@ -437,8 +438,11 @@ func (h *InscricaoHandler) UpdateStatus(c *gin.Context) {
 		return
 	}
 
+	// O curso do caminho vai até o UPDATE: o corpo é entrada não confiável e o
+	// ID de uma inscrição de outro curso não pode ser alterado por esta rota.
 	updatedCount, err := h.service.UpdateMultipleStatus(
 		c.Request.Context(),
+		courseID,
 		request.EnrollmentIDs,
 		request.Status,
 		request.Reason,

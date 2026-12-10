@@ -1681,7 +1681,7 @@ const docTemplate = `{
         },
         "/api/v1/courses/{courseId}/enrollments/status": {
             "put": {
-                "description": "Atualiza o status de várias inscrições de uma vez (aprovação em lote)",
+                "description": "Atualiza o status de várias inscrições de uma vez (aprovação em lote). Só admin total, casa civil e editor de cursos do órgão do curso; o cidadão cancela a própria inscrição pela rota individual. Só altera inscrições do curso do caminho: o ID de uma inscrição de outro curso é ignorado e não entra em updated_count.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1719,6 +1719,12 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/models.ErrorResponse"
                         }

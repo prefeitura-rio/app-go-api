@@ -77,7 +77,7 @@ func (m *mockInscricaoServiceForList) UpdateStatus(ctx context.Context, id uuid.
 	return nil
 }
 
-func (m *mockInscricaoServiceForList) UpdateMultipleStatus(ctx context.Context, ids []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+func (m *mockInscricaoServiceForList) UpdateMultipleStatus(ctx context.Context, cursoID int, ids []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 	return 0, nil
 }
 

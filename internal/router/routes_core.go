@@ -108,7 +108,12 @@ func registerCoreRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.Application
 		courses.POST("/:courseId/enrollments/manual", courseAuth, ownershipCheck, app.InscricaoHandler.CreateManual)
 		courses.POST("/:courseId/enrollments/import", courseAuth, ownershipCheck, app.InscricaoHandler.Import)
 		courses.GET("/:courseId/enrollments", enrollmentListAccess, app.InscricaoHandler.List)
-		courses.PUT("/:courseId/enrollments/status", enrollmentListAccess, app.InscricaoHandler.UpdateStatus)
+		// Mudança de status em lote é gestão do curso: courseAuth e ownershipCheck, sem
+		// o atalho de leitura do cidadão de enrollmentListAccess (?search= com o
+		// próprio CPF), que vale só para o GET da lista (DEV-1100). O cidadão cancela a
+		// própria inscrição pela rota individual. O handler grava só inscrições do curso
+		// do caminho, com o RBAC ligado ou não.
+		courses.PUT("/:courseId/enrollments/status", courseAuth, ownershipCheck, app.InscricaoHandler.UpdateStatus)
 		courses.PUT("/:courseId/enrollments/:enrollmentId", app.InscricaoHandler.Update)
 		courses.PUT("/:courseId/enrollments/:enrollmentId/status", enrollmentSingleAccess, app.InscricaoHandler.UpdateIndividualStatus)
 		courses.GET("/:courseId/enrollments/:enrollmentId", enrollmentSingleAccess, app.InscricaoHandler.GetByID)

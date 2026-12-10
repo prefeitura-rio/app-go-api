@@ -61,8 +61,8 @@ func (m *MockInscricaoService) UpdateStatus(ctx context.Context, inscricaoID uui
 	return args.Error(0)
 }
 
-func (m *MockInscricaoService) UpdateMultipleStatus(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
-	args := m.Called(ctx, inscricaoIDs, status, reason, adminNotes)
+func (m *MockInscricaoService) UpdateMultipleStatus(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+	args := m.Called(ctx, cursoID, inscricaoIDs, status, reason, adminNotes)
 	return args.Int(0), args.Error(1)
 }
 
@@ -559,7 +559,7 @@ func TestInscricaoHandler_UpdateStatus_Success(t *testing.T) {
 
 	ids := []uuid.UUID{uuid.New(), uuid.New()}
 
-	mockService.On("UpdateMultipleStatus", mock.Anything, mock.MatchedBy(func(enrollmentIDs []uuid.UUID) bool {
+	mockService.On("UpdateMultipleStatus", mock.Anything, 1, mock.MatchedBy(func(enrollmentIDs []uuid.UUID) bool {
 		return len(enrollmentIDs) == 2
 	}), models.StatusInscricaoApproved, "Test reason", "Admin notes").
 		Return(2, nil)
@@ -579,6 +579,35 @@ func TestInscricaoHandler_UpdateStatus_Success(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "2")
+	mockService.AssertExpectations(t)
+}
+
+// O curso do caminho é o que o serviço recebe: o corpo não escolhe o curso e o
+// ID de inscrição de outro curso não é alterado (DEV-1100).
+func TestInscricaoHandler_UpdateStatus_PassesPathCourseToService(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	mockService := new(MockInscricaoService)
+	handler := v1.NewInscricaoHandler(mockService, new(MockJobService), new(MockCursoRepository))
+
+	r := gin.New()
+	r.PUT("/api/v1/courses/:courseId/enrollments/status", handler.UpdateStatus)
+
+	foreignID := uuid.New()
+	// O serviço ignora o ID que não é do curso 42 e devolve 0 inscrições alteradas.
+	mockService.On("UpdateMultipleStatus", mock.Anything, 42, []uuid.UUID{foreignID}, models.StatusInscricaoRejected, "", "").
+		Return(0, nil)
+
+	body, _ := json.Marshal(map[string]interface{}{
+		"enrollment_ids": []uuid.UUID{foreignID},
+		"status":         "rejected",
+	})
+	req := httptest.NewRequest(http.MethodPut, "/api/v1/courses/42/enrollments/status", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Body.String(), `"updated_count":0`)
 	mockService.AssertExpectations(t)
 }
 
