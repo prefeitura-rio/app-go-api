@@ -1,3 +1,11 @@
+// Command import_courses importa cursos de um arquivo TSV para a API como
+// rascunhos (POST /api/v1/courses/draft).
+//
+// A rota exige perfil de Cursos: admin total, Casa Civil ou Editor com escopo
+// do órgão do curso. Quem importa informa o seu JWT na variável de ambiente
+// IMPORT_COURSES_TOKEN (nunca por flag, para o token não ir ao histórico do
+// shell nem à lista de processos); a ferramenta o envia em
+// "Authorization: Bearer" a cada chamada à API. O --dry-run não precisa dele.
 package main
 
 import (
@@ -105,8 +113,14 @@ var (
 	localPort   string
 	remotePort  string
 
+	// apiToken é o JWT de quem importa, lido de tokenEnvVar em main.
+	apiToken string
+
 	categoriaMap = map[string]int{}
 )
+
+// tokenEnvVar é a variável de ambiente com o JWT de quem importa.
+const tokenEnvVar = "IMPORT_COURSES_TOKEN"
 
 var portForwardCmd *exec.Cmd
 
@@ -132,6 +146,17 @@ func main() {
 		fmt.Println("Erro: --file é obrigatório")
 		flag.Usage()
 		os.Exit(1)
+	}
+
+	if !dryRun {
+		// Antes de qualquer chamada à API: sem token a rota de rascunho
+		// responde 403 a cada curso, e as categorias já teriam sido criadas.
+		token, err := loadAPIToken(os.Getenv)
+		if err != nil {
+			fmt.Printf("Erro: %v\n", err)
+			os.Exit(1)
+		}
+		apiToken = token
 	}
 
 	setupSignalHandler()
@@ -575,7 +600,11 @@ type CategoriaCreateResponse struct {
 }
 
 func loadCategorias() error {
-	resp, err := http.Get(apiURL + "/api/v1/categorias?pageSize=100")
+	req, err := newAPIRequest(http.MethodGet, apiURL+"/api/v1/categorias?pageSize=100", nil)
+	if err != nil {
+		return fmt.Errorf("erro ao buscar categorias: %w", err)
+	}
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("erro ao buscar categorias: %w", err)
 	}
@@ -609,7 +638,11 @@ func getOrCreateCategoria(nome string) (int, error) {
 	payload := map[string]string{"nome": nome}
 	body, _ := json.Marshal(payload)
 
-	resp, err := http.Post(apiURL+"/api/v1/categorias", "application/json", bytes.NewReader(body))
+	req, err := newAPIRequest(http.MethodPost, apiURL+"/api/v1/categorias", body)
+	if err != nil {
+		return 0, fmt.Errorf("erro ao criar categoria %s: %w", nome, err)
+	}
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return 0, fmt.Errorf("erro ao criar categoria %s: %w", nome, err)
 	}
@@ -641,13 +674,78 @@ func getOrCreateCategoria(nome string) (int, error) {
 	return newID, nil
 }
 
+// loadAPIToken lê o JWT de quem importa de tokenEnvVar. Aceita o valor com o
+// prefixo "Bearer " (quem copia o cabeçalho inteiro) e recusa o que não é um
+// token só: espaço ou quebra de linha no meio nunca vira cabeçalho.
+func loadAPIToken(getenv func(string) string) (string, error) {
+	token := strings.TrimSpace(getenv(tokenEnvVar))
+	if len(token) >= len("bearer ") && strings.EqualFold(token[:len("bearer ")], "bearer ") {
+		token = strings.TrimSpace(token[len("bearer "):])
+	}
+	if token == "" || strings.EqualFold(token, "bearer") {
+		return "", fmt.Errorf("%s não definida: POST /api/v1/courses/draft exige o token (JWT) de um admin, da Casa Civil ou de um Editor de Cursos com escopo do órgão; exporte a variável antes de importar (o --dry-run não precisa dela)", tokenEnvVar)
+	}
+	if strings.ContainsAny(token, " \t\r\n") {
+		return "", fmt.Errorf("%s inválida: informe só o JWT, sem espaços nem quebras de linha", tokenEnvVar)
+	}
+	return token, nil
+}
+
+// newAPIRequest monta a chamada à API com a identidade de quem importa. O
+// servidor lê a identidade só de "Authorization: Bearer"; X-Auth-Request-Token
+// do cliente nunca é lido. O token não vai a log nem a mensagem de erro.
+func newAPIRequest(method, url string, body []byte) (*http.Request, error) {
+	var reader io.Reader
+	if body != nil {
+		reader = bytes.NewReader(body)
+	}
+	req, err := http.NewRequest(method, url, reader)
+	if err != nil {
+		return nil, err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if apiToken != "" {
+		req.Header.Set("Authorization", "Bearer "+apiToken)
+	}
+	return req, nil
+}
+
+// authError é a recusa da API (401 ou 403) ao token de quem importa.
+type authError struct {
+	Status  int
+	Message string
+}
+
+func (e *authError) Error() string {
+	detail := ""
+	if e.Message != "" {
+		detail = ": " + e.Message
+	}
+	if e.Status == http.StatusUnauthorized {
+		return fmt.Sprintf("API recusou o token (401)%s; o token em %s é inválido ou expirou, gere outro e rode de novo", detail, tokenEnvVar)
+	}
+	return fmt.Sprintf("API negou o rascunho (%d)%s; a rota exige perfil de Cursos (admin total, Casa Civil ou Editor com escopo do órgão): confira o token em %s e, para Editor, o orgao_id da linha", e.Status, detail, tokenEnvVar)
+}
+
+// apiErrorMessage extrai o texto de {"error": "..."}; sem JSON, devolve o corpo.
+func apiErrorMessage(body []byte) string {
+	var parsed struct {
+		Error string `json:"error"`
+	}
+	if err := json.Unmarshal(body, &parsed); err == nil && parsed.Error != "" {
+		return parsed.Error
+	}
+	return strings.TrimSpace(string(body))
+}
+
 func sendToAPI(payload []byte) (int, error) {
 	url := fmt.Sprintf("%s/api/v1/courses/draft", apiURL)
-	req, err := http.NewRequest("POST", url, bytes.NewBuffer(payload))
+	req, err := newAPIRequest(http.MethodPost, url, payload)
 	if err != nil {
 		return 0, err
 	}
-	req.Header.Set("Content-Type", "application/json")
 
 	client := &http.Client{Timeout: 30 * time.Second}
 	var resp *http.Response
@@ -666,6 +764,10 @@ func sendToAPI(payload []byte) (int, error) {
 	defer func() { _ = resp.Body.Close() }()
 
 	body, _ := io.ReadAll(resp.Body)
+
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return 0, &authError{Status: resp.StatusCode, Message: apiErrorMessage(body)}
+	}
 
 	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
 		return 0, fmt.Errorf("API retornou %d: %s", resp.StatusCode, string(body))
