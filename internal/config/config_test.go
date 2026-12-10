@@ -1334,3 +1334,50 @@ func TestLoad_ServerHTTPTimeoutsNonPositiveFallBackToDefaults(t *testing.T) {
 		})
 	}
 }
+
+// DEV-1115: validação do JWT (assinatura, emissor, validade) é opt-in por configuração.
+func TestLoad_AuthSettings(t *testing.T) {
+	resetConfig := func() {
+		instance = nil
+		once = sync.Once{}
+		v = nil
+	}
+
+	tests := []struct {
+		name        string
+		issuer      string
+		jwksURL     string
+		wantErr     bool
+		wantEnabled bool
+	}{
+		{"padrão: validação desligada", "", "", false, false},
+		{"só o emissor liga a validação", "https://auth.example.test/auth/realms/cidadao", "", false, true},
+		{"emissor e JWKS", "https://auth.example.test/auth/realms/cidadao", "https://auth.example.test/auth/realms/cidadao/protocol/openid-connect/certs", false, true},
+		{"JWKS sem emissor é erro de configuração", "", "https://auth.example.test/certs", true, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resetConfig()
+			t.Cleanup(resetConfig)
+			t.Setenv("DB_HOST", "localhost")
+			t.Setenv("DB_PORT", "5432")
+			t.Setenv("SERVER_HOST", "0.0.0.0")
+			t.Setenv("SERVER_PORT", "8080")
+			t.Setenv("AUTH_JWT_ISSUER", tt.issuer)
+			t.Setenv("AUTH_JWKS_URL", tt.jwksURL)
+
+			cfg, err := Load()
+
+			if tt.wantErr {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), "AUTH_JWKS_URL")
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.issuer, cfg.Auth.JWTIssuer)
+			assert.Equal(t, tt.jwksURL, cfg.Auth.JWKSURL)
+			assert.Equal(t, tt.wantEnabled, cfg.Auth.VerificationEnabled())
+		})
+	}
+}

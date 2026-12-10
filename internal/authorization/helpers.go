@@ -69,12 +69,9 @@ func RequireCNPJOwnershipOrAnyPermission(
 		return fmt.Errorf("user CPF not found in context")
 	}
 
-	// Extract auth token from headers
-	// Try X-Auth-Request-Token first (Istio), then fallback to Authorization
-	authToken := c.GetHeader("X-Auth-Request-Token")
-	if authToken == "" {
-		authToken = c.GetHeader("Authorization")
-	}
+	// Extract auth token from the Authorization header, the one the edge validates.
+	// X-Auth-Request-Token is client-controlled and never used (DEV-1115).
+	authToken := c.GetHeader("Authorization")
 	if authToken == "" {
 		return fmt.Errorf("authorization token not found")
 	}

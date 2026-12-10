@@ -68,9 +68,14 @@ func createTestCheckerWithBehavior(t *testing.T, shouldAllow bool, shouldError b
 type mockCNPJOwnershipChecker struct {
 	isOwner bool
 	err     error
+	// called e tokens registram as consultas ao RMI (o token que a API repassa).
+	called int
+	tokens []string
 }
 
 func (m *mockCNPJOwnershipChecker) CheckCNPJOwnership(ctx context.Context, authToken string, cpf string, cnpj string) (bool, error) {
+	m.called++
+	m.tokens = append(m.tokens, authToken)
 	return m.isOwner, m.err
 }
 
@@ -203,15 +208,19 @@ func TestRequireCNPJOwnershipOrAnyPermission_OwnershipCheckError(t *testing.T) {
 	assert.Contains(t, err.Error(), "failed to check CNPJ ownership")
 }
 
-func TestRequireCNPJOwnershipOrAnyPermission_XAuthRequestToken(t *testing.T) {
+// DEV-1115: o X-Auth-Request-Token é do cliente. Sozinho não vale como token de
+// autorização: a verificação de dono do CNPJ não pode ser feita com ele.
+func TestRequireCNPJOwnershipOrAnyPermission_XAuthRequestTokenAloneIsIgnored(t *testing.T) {
 	c := setupTestContext("12345678900", "user", "")
-	c.Request.Header.Set("X-Auth-Request-Token", "istio-token")
+	c.Request.Header.Set("X-Auth-Request-Token", "forged-token")
 
 	ownershipChecker := &mockCNPJOwnershipChecker{isOwner: true}
 
 	err := RequireCNPJOwnershipOrAnyPermission(c, nil, ownershipChecker, "12345678000100", "empresa", []string{"empresa:update"})
 
-	assert.NoError(t, err)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "authorization token not found")
+	assert.Zero(t, ownershipChecker.called, "o RMI não é consultado com um token que o cliente escolheu")
 }
 
 func TestRequireAnyPermission_NilChecker(t *testing.T) {
@@ -425,17 +434,17 @@ func TestRequireOwnershipOrAnyPermission_SingleAction(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-func TestRequireCNPJOwnershipOrAnyPermission_AuthTokenPriority(t *testing.T) {
+func TestRequireCNPJOwnershipOrAnyPermission_AuthorizationWinsOverXAuthRequestToken(t *testing.T) {
 	c := setupTestContext("12345678900", "user", "auth-header-token")
-	// Also set X-Auth-Request-Token which should take priority
-	c.Request.Header.Set("X-Auth-Request-Token", "istio-token")
+	// O X-Auth-Request-Token do cliente não toma o lugar do Authorization.
+	c.Request.Header.Set("X-Auth-Request-Token", "forged-token")
 
 	ownershipChecker := &mockCNPJOwnershipChecker{isOwner: true}
 
 	err := RequireCNPJOwnershipOrAnyPermission(c, nil, ownershipChecker, "12345678000100", "empresa", []string{"empresa:read"})
 
-	// Should succeed with X-Auth-Request-Token taking priority
 	assert.NoError(t, err)
+	assert.Equal(t, []string{"auth-header-token"}, ownershipChecker.tokens, "só o Authorization é repassado ao RMI")
 }
 
 func TestRequirePermission_MultiplePermissions(t *testing.T) {

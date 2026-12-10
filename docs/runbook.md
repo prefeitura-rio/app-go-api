@@ -20,7 +20,7 @@ conteúdo de um `Secret` do Kubernetes nem cole dados de cidadãos (CPF, nome, e
 | O que faz | API REST (Go/Gin) de cursos, inscrições, vagas de emprego, empregabilidade (currículos, vagas, candidaturas) e oportunidades MEI |
 | Quem consome | `superapp` (cidadão, `pref.rio` / `staging.app.dados.rio`), ferramentas internas (`admin.pref.rio` / `admin.staging.app.dados.rio`, Portal Interno) e o `app-catalogo` |
 | Entrada pública | `https://services.pref.rio/go/...` (produção) e `https://services.staging.app.dados.rio/go/...` (staging). O Istio tira o prefixo `/go` antes de chegar ao pod |
-| Autenticação | Feita fora do serviço: Istio + `ext_authz` (`cerbos-authz`) + Keycloak. A API decodifica o JWT de `X-Auth-Request-Token` sem validar assinatura |
+| Autenticação | Feita na borda: Istio + `ext_authz` (`cerbos-authz`) + Keycloak validam o `Authorization: Bearer`. A API lê a identidade só dele: o `X-Auth-Request-Token` é header do cliente, a borda do `go` não o injeta, e a API **nunca o lê** (DEV-1115). Por padrão ela só decodifica o JWT; com `AUTH_JWT_ISSUER` também confere assinatura, emissor e validade (seção 5) |
 | Cluster / namespace | GKE `application` (`rj-superapp` em produção, `rj-superapp-staging` em staging), namespace `go` |
 | Recursos (`k8s/<env>/resources.yaml`) | `Rollout/go`, `Service/go`, `Service/go-preview` (staging) ou `Service/go-canary` (produção), `ScaledObject/go-scaled-object` (KEDA), `PodDisruptionBudget/go-pdb`, `AnalysisTemplate/go-success-rate` (produção) |
 | Entrega | Argo CD Application `go` (namespace `argocd`) sincroniza `k8s/staging` ou `k8s/prod` da `main`; a imagem vem do override `spec.source.kustomize.images` que os workflows gravam |
@@ -33,6 +33,7 @@ conteúdo de um `Secret` do Kubernetes nem cole dados de cidadãos (CPF, nome, e
 | Redis (`Deployment/go-redis`, 1 réplica, no namespace `go`) | `REDIS_*` | Cache vira miss (a API continua, mais lenta); fila de e-mails para; locks distribuídos dos workers falham e o ciclo é pulado; o lembrete D-1 de aula não envia (fail-closed para não duplicar) |
 | Typesense (Helm release `typesense`, namespace `go`) | `TYPESENSE_*` | Rotas `/api/v1/typesense/*` (busca de cursos e vagas) falham; o resto da API segue |
 | app-rmi | `RMI_BASE_URL` | Ver "RMI fora do ar" na seção 4.5: leitura segue (fail-open), escrita com escopo de secretaria é negada (fail-closed), sincronizações ficam com dado antigo |
+| Keycloak (JWKS, só com `AUTH_JWT_ISSUER`) | `AUTH_JWKS_URL` ou `<emissor>/protocol/openid-connect/certs` | Chaves em cache por 10 min: com o cache preenchido a API segue validando. Sem chaves em cache, todo `Authorization` recebe **503** `Serviço de autenticação indisponível` (log `[UserContext] ... verificação do token indisponível`) |
 | Heimdall (`HEIMDALL_BASE_URL`, timeout 3 s) | `go-secrets` | Todo usuário vira `USER`: administradores recebem 403 nas rotas de gestão. Não há log dessa falha; confirme pelo Heimdall |
 | Keycloak (conta de serviço `KEYCLOAK_*`) | `go-secrets` | Sem token, o worker de cidadãos e o resolvedor de secretarias não chamam o RMI (efeito igual ao do RMI fora) |
 | Data Relay (`DATA_RELAY_*`) | `go-secrets` | E-mails falham e vão para retentativa; esgotadas, para a fila morta (seção 4.6) |
@@ -366,6 +367,7 @@ no Secret `go-secrets`, sincronizado do Infisical pelo operador (alteração rei
 | `RUN_MIGRATIONS` | `true` na imagem | Roda `goose up` e o `AutoMigrate` a cada início de pod |
 | `ORGAO_SYNC_ENABLED` / `CITIZEN_SYNC_ENABLED` / `CLASS_REMINDER_ENABLED` | `true` | Ligam os workers da seção 4.6 |
 | `HEIMDALL_BASE_URL` | vazio | Resolução de papéis. Vazio: os papéis vêm do JWT (só para desenvolvimento local) |
+| `AUTH_JWT_ISSUER`, `AUTH_JWKS_URL` | vazio | Validação do JWT pela API. Com `AUTH_JWT_ISSUER` (valor exato do `iss`, ex.: `https://<keycloak>/auth/realms/<realm>`), a API confere assinatura (JWKS, só algoritmos assimétricos), emissor e `exp`, e responde **401** ao `Authorization` presente e inválido, também nas rotas que a borda deixa públicas (um token expirado numa rota pública vira 401); sem `Authorization` a rota segue anônima. `AUTH_JWKS_URL` vazio usa `<emissor>/protocol/openid-connect/certs`. `AUTH_JWKS_URL` sem emissor impede o início. Vazio (padrão): só decodifica o token, que a borda validou. O valor do `iss` tem de ser o dos tokens reais do ambiente: confira um token de staging antes de ligar, porque um emissor errado recusa todo tráfego autenticado (reversão: esvaziar a variável e reiniciar) |
 | `RMI_BASE_URL`, `RMI_SECRETARIA_CACHE_TTL`, `RMI_CIRCUIT_BREAKER_*` | ver seção 4.5 | Endereço e resiliência do cliente RMI |
 | `KEYCLOAK_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` | vazio | Conta de serviço para chamar o RMI. Sem ela, o worker de cidadãos e o resolvedor de secretarias ficam desligados |
 | `SERVER_REQUEST_TIMEOUT` | `30` (s) | Prazo por requisição e janela de drenagem no encerramento |

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -115,25 +116,91 @@ func decodeJWT(token string) (*JWTClaims, error) {
 	return &claims, nil
 }
 
-// ExtractUserContext extrai informações do usuário do JWT no header Authorization.
-// Quando heimdallBaseURL é fornecido, consulta o Heimdall para obter as roles reais do usuário.
-// Caso contrário, lê as roles diretamente do JWT (resource_access.superapp.roles).
-func ExtractUserContext(heimdallBaseURL string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Try X-Auth-Request-Token first (Istio), then Authorization header
-		authHeader := c.GetHeader("X-Auth-Request-Token")
-		if authHeader == "" {
-			authHeader = c.GetHeader("Authorization")
-		}
+// UserContextOption ajusta o ExtractUserContext.
+type UserContextOption func(*userContextSettings)
 
+type userContextSettings struct {
+	verifier TokenVerifier
+}
+
+// WithTokenVerifier faz o ExtractUserContext conferir o JWT do Authorization
+// (assinatura, emissor e validade) antes de confiar nele. Com verificador, um
+// Authorization presente e inválido é recusado com 401 (falha fechado), e com as
+// chaves do emissor inalcançáveis, com 503. Sem verificador, o token só é
+// decodificado, porque quem o validou foi a borda (Istio + ext_authz).
+func WithTokenVerifier(v TokenVerifier) UserContextOption {
+	return func(s *userContextSettings) { s.verifier = v }
+}
+
+// bearerToken tira o esquema "Bearer " (sem diferenciar maiúsculas) do header.
+func bearerToken(header string) string {
+	header = strings.TrimSpace(header)
+	if len(header) >= len("bearer ") && strings.EqualFold(header[:len("bearer ")], "bearer ") {
+		header = header[len("bearer "):]
+	}
+	return strings.TrimSpace(header)
+}
+
+// abortInvalidToken responde 401 (token inválido) ou 503 (chaves do emissor
+// indisponíveis) e interrompe a cadeia. O motivo vai ao log sem o token.
+func abortInvalidToken(c *gin.Context, err error) {
+	if errors.Is(err, ErrKeysUnavailable) {
+		log.Printf("[UserContext] %s %s: verificação do token indisponível: %v", c.Request.Method, c.FullPath(), err)
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Serviço de autenticação indisponível"})
+		c.Abort()
+		return
+	}
+	log.Printf("[UserContext] %s %s: token recusado: %v", c.Request.Method, c.FullPath(), err)
+	c.Header("WWW-Authenticate", `Bearer error="invalid_token"`)
+	c.JSON(http.StatusUnauthorized, gin.H{"error": "Token de autenticação inválido ou expirado"})
+	c.Abort()
+}
+
+// ExtractUserContext extrai as informações do usuário do JWT do header
+// Authorization e as põe no contexto do Gin.
+//
+// Só o Authorization identifica o usuário: é o que a borda valida (ext_authz). O
+// X-Auth-Request-Token é um header que o cliente controla e a borda do go não o
+// injeta nem o apaga, então ele nunca é lido (DEV-1115).
+//
+// Quando heimdallBaseURL é fornecido, consulta o Heimdall para obter as roles
+// reais do usuário. Caso contrário, lê as roles diretamente do JWT
+// (resource_access.superapp.roles). Com WithTokenVerifier, o JWT é conferido
+// (assinatura, emissor, validade) e as claims vêm do token conferido.
+func ExtractUserContext(heimdallBaseURL string, opts ...UserContextOption) gin.HandlerFunc {
+	settings := userContextSettings{}
+	for _, opt := range opts {
+		opt(&settings)
+	}
+
+	return func(c *gin.Context) {
+		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
 			c.Next()
 			return
 		}
 
-		// Decode JWT
-		claims, err := decodeJWT(authHeader)
-		if err != nil || claims == nil {
+		var claims *JWTClaims
+		if settings.verifier != nil {
+			verified, err := settings.verifier.Verify(c.Request.Context(), bearerToken(authHeader))
+			if err == nil && verified == nil {
+				err = ErrInvalidToken // verificador que não devolve claims nem erro: falha fechado
+			}
+			if err != nil {
+				abortInvalidToken(c, err)
+				return
+			}
+			claims = verified
+		} else {
+			// Decode JWT (a assinatura já foi validada pela borda)
+			decoded, err := decodeJWT(authHeader)
+			if err != nil {
+				c.Next()
+				return
+			}
+			claims = decoded
+		}
+		if claims == nil {
 			c.Next()
 			return
 		}

@@ -96,22 +96,23 @@ func TestExtractUserContext(t *testing.T) {
 			expectEmail:  "test@example.com",
 		},
 		{
-			name: "extract_from_x_auth_request_token",
+			// DEV-1115: o X-Auth-Request-Token é do cliente; sozinho não identifica ninguém.
+			name: "x_auth_request_token_alone_identifies_nobody",
 			setupHeaders: func(w *httptest.ResponseRecorder, c *gin.Context) {
 				token := createTestJWT(t, map[string]interface{}{
 					"preferred_username": "987.654.321-00",
 					"sub":                "user-456",
 					"resource_access": map[string]interface{}{
 						"superapp": map[string]interface{}{
-							"roles": []string{"user"},
+							"roles": []string{"go:admin"},
 						},
 					},
 				})
 				c.Request.Header.Set("X-Auth-Request-Token", token)
 			},
-			expectCPF:    "98765432100",
-			expectRole:   "USER",
-			expectUserID: "user-456",
+			expectCPF:    "",
+			expectRole:   "",
+			expectUserID: "",
 		},
 		{
 			name: "no_auth_header",
@@ -147,15 +148,9 @@ func TestExtractUserContext(t *testing.T) {
 			middleware := ExtractUserContext("")
 			middleware(c)
 
-			if tt.expectCPF != "" {
-				assert.Equal(t, tt.expectCPF, GetUserCPF(c))
-			}
-			if tt.expectRole != "" {
-				assert.Equal(t, tt.expectRole, GetUserRole(c))
-			}
-			if tt.expectUserID != "" {
-				assert.Equal(t, tt.expectUserID, GetUserID(c))
-			}
+			assert.Equal(t, tt.expectCPF, GetUserCPF(c))
+			assert.Equal(t, tt.expectRole, GetUserRole(c))
+			assert.Equal(t, tt.expectUserID, GetUserID(c))
 			if tt.expectName != "" {
 				assert.Equal(t, tt.expectName, GetUserName(c))
 			}
