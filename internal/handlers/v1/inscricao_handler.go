@@ -72,6 +72,14 @@ func isEnrollmentStaffFor(c *gin.Context, enrollmentCPF string) bool {
 	return userCPF == "" || userCPF != enrollmentCPF
 }
 
+// normalizeEnrollmentCPF tira pontos e traço do CPF, como o ExtractUserContext
+// faz com o CPF do token, para comparar e consultar um CPF formatado.
+func normalizeEnrollmentCPF(cpf string) string {
+	return cpfFormattingReplacer.Replace(strings.TrimSpace(cpf))
+}
+
+var cpfFormattingReplacer = strings.NewReplacer(".", "", "-", "")
+
 // populateRemainingVacanciesForEnrollment calculates remaining vacancies for a single enrollment's enrolled_unit
 func (h *InscricaoHandler) populateRemainingVacanciesForEnrollment(c *gin.Context, inscricao *models.Inscricao) error {
 	if inscricao.EnrolledUnit == nil || len(inscricao.EnrolledUnit.Schedules) == 0 {
@@ -933,17 +941,19 @@ func (h *InscricaoHandler) Import(c *gin.Context) {
 // @Failure      500          {object}  response.ErrorResponse
 // @Router       /api/v1/enrollments/user/{cpf} [get]
 func (h *InscricaoHandler) ListByUser(c *gin.Context) {
-	cpf := c.Param("cpf")
+	cpf := normalizeEnrollmentCPF(c.Param("cpf"))
 	if cpf == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "CPF é obrigatório"})
 		return
 	}
 
-	// Admin / casa_civil podem ver inscrições de qualquer CPF.
-	// Cidadão só pode ver as próprias.
-	if !middlewares.IsAdmin(c) && !middlewares.HasRole(c, "go:cursos:casa_civil") {
-		userCPF := middlewares.GetUserCPF(c)
-		if userCPF != "" && cpf != userCPF {
+	// Admin / casa_civil podem ver inscrições de qualquer CPF. Os demais só leem
+	// as do CPF do próprio token. Token sem CPF não lê nenhum: falha fechada
+	// (DEV-1108). O caminho e o token são comparados sem pontos e traço, e a
+	// consulta usa o CPF normalizado (o banco guarda só dígitos).
+	if !isEnrollmentAdmin(c) {
+		userCPF := normalizeEnrollmentCPF(middlewares.GetUserCPF(c))
+		if userCPF == "" || cpf != userCPF {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Acesso negado: você só pode visualizar suas próprias inscrições"})
 			return
 		}
