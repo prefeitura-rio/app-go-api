@@ -29,9 +29,9 @@ func NewOportunidadeMEIHandler(service services.OportunidadeMEIServiceInterface)
 // @Produce      json
 // @Param        request  body      models.OportunidadeMEI  true  "Dados da oportunidade"
 // @Success      201      {object}  models.OportunidadeMEI
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse "Sem perfil de gestão MEI"
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse "Sem perfil de gestão MEI"
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei [post]
 func (h *OportunidadeMEIHandler) Create(c *gin.Context) {
 	var oportunidade models.OportunidadeMEI
@@ -57,9 +57,9 @@ func (h *OportunidadeMEIHandler) Create(c *gin.Context) {
 // @Produce      json
 // @Param        request  body      models.OportunidadeMEI  true  "Dados da oportunidade"
 // @Success      201      {object}  models.OportunidadeMEI
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse "Sem perfil de gestão MEI"
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse "Sem perfil de gestão MEI"
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei/draft [post]
 func (h *OportunidadeMEIHandler) CreateDraft(c *gin.Context) {
 	var oportunidade models.OportunidadeMEI
@@ -84,9 +84,9 @@ func (h *OportunidadeMEIHandler) CreateDraft(c *gin.Context) {
 // @Produce      json
 // @Param        id   path      int  true  "ID da oportunidade"
 // @Success      200  {object}  models.OportunidadeMEI
-// @Failure      400  {object}  models.ErrorResponse
-// @Failure      404  {object}  models.ErrorResponse
-// @Failure      500  {object}  models.ErrorResponse
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      404  {object}  response.ErrorResponse
+// @Failure      500  {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei/{id} [get]
 // @Router       /api/public/oportunidades-mei/{id} [get]
 func (h *OportunidadeMEIHandler) GetByID(c *gin.Context) {
@@ -120,9 +120,9 @@ func (h *OportunidadeMEIHandler) GetByID(c *gin.Context) {
 // @Param        id       path      int                     true  "ID da oportunidade"
 // @Param        request  body      models.OportunidadeMEI  true  "Dados da oportunidade"
 // @Success      200      {object}  models.OportunidadeMEI
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      403      {object}  models.ErrorResponse "Sem perfil de gestão MEI"
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse "Sem perfil de gestão MEI"
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei/{id} [put]
 func (h *OportunidadeMEIHandler) Update(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
@@ -152,9 +152,9 @@ func (h *OportunidadeMEIHandler) Update(c *gin.Context) {
 // @Produce      json
 // @Param        id   path      int  true  "ID da oportunidade"
 // @Success      200  {object}  object
-// @Failure      400  {object}  models.ErrorResponse
-// @Failure      403  {object}  models.ErrorResponse "Sem perfil de gestão MEI"
-// @Failure      500  {object}  models.ErrorResponse
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      403  {object}  response.ErrorResponse "Sem perfil de gestão MEI"
+// @Failure      500  {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei/{id} [delete]
 func (h *OportunidadeMEIHandler) Delete(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
@@ -177,10 +177,10 @@ func (h *OportunidadeMEIHandler) Delete(c *gin.Context) {
 // @Produce      json
 // @Param        id   path      int  true  "ID da oportunidade"
 // @Success      200  {object}  models.OportunidadeMEI
-// @Failure      400  {object}  models.ErrorResponse
-// @Failure      404  {object}  models.ErrorResponse
-// @Failure      403  {object}  models.ErrorResponse "Sem perfil de gestão MEI"
-// @Failure      500  {object}  models.ErrorResponse
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      404  {object}  response.ErrorResponse
+// @Failure      403  {object}  response.ErrorResponse "Sem perfil de gestão MEI"
+// @Failure      500  {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei/{id}/publish [put]
 func (h *OportunidadeMEIHandler) Publish(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
@@ -213,8 +213,8 @@ func (h *OportunidadeMEIHandler) Publish(c *gin.Context) {
 // @Param        status    query     string  false  "Filtrar por status (draft, active, expired)"
 // @Param        titulo    query     string  false  "Buscar por título (case-insensitive)"
 // @Success      200       {object}  models.OportunidadeMEIListResponse
-// @Failure      403       {object}  models.ErrorResponse "Sem perfil de gestão MEI"
-// @Failure      500       {object}  models.ErrorResponse
+// @Failure      403       {object}  response.ErrorResponse "Sem perfil de gestão MEI"
+// @Failure      500       {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei [get]
 // @Router       /api/public/oportunidades-mei [get]
 func (h *OportunidadeMEIHandler) List(c *gin.Context) {
@@ -290,8 +290,8 @@ func (h *OportunidadeMEIHandler) List(c *gin.Context) {
 // @Param        orgaoId  query     string  false  "Filtrar por órgão"
 // @Param        titulo   query     string  false  "Buscar por título (case-insensitive)"
 // @Success      200      {object}  object
-// @Failure      403      {object}  models.ErrorResponse "Sem perfil de gestão MEI"
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse "Sem perfil de gestão MEI"
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/oportunidades-mei/drafts [get]
 func (h *OportunidadeMEIHandler) ListDrafts(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))

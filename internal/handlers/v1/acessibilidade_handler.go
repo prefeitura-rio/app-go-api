@@ -31,8 +31,8 @@ func (h *AcessibilidadeHandler) WithCache(cache *cache.ReferenceDataCache) *Aces
 // @Produce      json
 // @Param        request  body      models.Acessibilidade  true  "Dados da acessibilidade"
 // @Success      201      {object}  models.Acessibilidade
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/acessibilidades [post]
 func (h *AcessibilidadeHandler) Create(c *gin.Context) {
 	h.CRUDHandler.Create(c)
@@ -45,7 +45,7 @@ func (h *AcessibilidadeHandler) Create(c *gin.Context) {
 // @Param        page      query     int  false  "Número da página (default: 1)"
 // @Param        pageSize  query     int  false  "Tamanho da página (default: 10)"
 // @Success      200       {object}  object{data=[]models.Acessibilidade,meta=object{page=int,page_size=int,total=int}}
-// @Failure      500       {object}  models.ErrorResponse
+// @Failure      500       {object}  response.ErrorResponse
 // @Router       /api/v1/acessibilidades [get]
 func (h *AcessibilidadeHandler) List(c *gin.Context) {
 	h.CRUDHandler.List(c)
@@ -57,9 +57,9 @@ func (h *AcessibilidadeHandler) List(c *gin.Context) {
 // @Produce      json
 // @Param        id   path      int  true  "ID da acessibilidade"
 // @Success      200  {object}  models.Acessibilidade
-// @Failure      400  {object}  models.ErrorResponse
-// @Failure      404  {object}  models.ErrorResponse
-// @Failure      500  {object}  models.ErrorResponse
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      404  {object}  response.ErrorResponse
+// @Failure      500  {object}  response.ErrorResponse
 // @Router       /api/v1/acessibilidades/{id} [get]
 func (h *AcessibilidadeHandler) GetByID(c *gin.Context) {
 	h.CRUDHandler.GetByID(c)
@@ -73,9 +73,9 @@ func (h *AcessibilidadeHandler) GetByID(c *gin.Context) {
 // @Param        id       path      int                    true  "ID da acessibilidade"
 // @Param        request  body      models.Acessibilidade  true  "Dados da acessibilidade"
 // @Success      200      {object}  models.Acessibilidade
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      404      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      404      {object}  response.ErrorResponse
+// @Failure      500      {object}  response.ErrorResponse
 // @Router       /api/v1/acessibilidades/{id} [put]
 func (h *AcessibilidadeHandler) Update(c *gin.Context) {
 	h.CRUDHandler.Update(c)
@@ -87,9 +87,9 @@ func (h *AcessibilidadeHandler) Update(c *gin.Context) {
 // @Produce      json
 // @Param        id   path      int  true  "ID da acessibilidade"
 // @Success      200  {object}  object{message=string}
-// @Failure      400  {object}  models.ErrorResponse
-// @Failure      404  {object}  models.ErrorResponse
-// @Failure      500  {object}  models.ErrorResponse
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      404  {object}  response.ErrorResponse
+// @Failure      500  {object}  response.ErrorResponse
 // @Router       /api/v1/acessibilidades/{id} [delete]
 func (h *AcessibilidadeHandler) Delete(c *gin.Context) {
 	h.CRUDHandler.Delete(c)

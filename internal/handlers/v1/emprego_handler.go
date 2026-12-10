@@ -32,8 +32,8 @@ func NewEmpregoHandler(service *services.EmpregoService) *EmpregoHandler {
 // @Produce      json
 // @Param        request  body      models.Emprego  true  "Dados do emprego"
 // @Success      201      {object}  models.Emprego
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorWithField
+// @Failure      500      {object}  response.ErrorWithField
 // @Router       /api/v1/empregos [post]
 func (h *EmpregoHandler) Create(c *gin.Context) {
 	var emprego models.Emprego
@@ -82,9 +82,9 @@ func (h *EmpregoHandler) Create(c *gin.Context) {
 // @Produce      json
 // @Param        id   path      int  true  "ID do emprego"
 // @Success      200  {object}  models.Emprego
-// @Failure      400  {object}  models.ErrorResponse
-// @Failure      404  {object}  models.ErrorResponse
-// @Failure      500  {object}  models.ErrorResponse
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      404  {object}  response.ErrorResponse
+// @Failure      500  {object}  response.ErrorResponse
 // @Router       /api/v1/empregos/{id} [get]
 func (h *EmpregoHandler) GetByID(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
@@ -115,8 +115,8 @@ func (h *EmpregoHandler) GetByID(c *gin.Context) {
 // @Param        id       path      int         true  "ID do emprego"
 // @Param        request  body      models.Emprego  true  "Dados do emprego"
 // @Success      200      {object}  models.Emprego
-// @Failure      400      {object}  models.ErrorResponse
-// @Failure      500      {object}  models.ErrorResponse
+// @Failure      400      {object}  response.ErrorWithField
+// @Failure      500      {object}  response.ErrorWithField
 // @Router       /api/v1/empregos/{id} [put]
 func (h *EmpregoHandler) Update(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
@@ -179,8 +179,8 @@ func (h *EmpregoHandler) Update(c *gin.Context) {
 // @Produce      json
 // @Param        id   path      int  true  "ID do emprego"
 // @Success      200  {object}  object
-// @Failure      400  {object}  models.ErrorResponse
-// @Failure      500  {object}  models.ErrorResponse
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      500  {object}  response.ErrorResponse
 // @Router       /api/v1/empregos/{id} [delete]
 func (h *EmpregoHandler) Delete(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
@@ -234,7 +234,7 @@ func (h *EmpregoHandler) Delete(c *gin.Context) {
 // @Param        tipo_contratacao   query     string  false  "Filtrar por tipo de contratação"
 // @Param        jornada_trabalho   query     string  false  "Filtrar por jornada de trabalho"
 // @Success      200                {object}  object
-// @Failure      500                {object}  models.ErrorResponse
+// @Failure      500                {object}  response.ErrorResponse
 // @Router       /api/v1/empregos [get]
 func (h *EmpregoHandler) List(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
