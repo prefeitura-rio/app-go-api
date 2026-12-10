@@ -504,3 +504,60 @@ func TestInscricaoRepository_Delete(t *testing.T) {
 		assert.NoError(t, err)
 	})
 }
+
+// A mudança de status em lote grava só as inscrições do curso informado: o ID de
+// uma inscrição de outro curso fica de fora do UPDATE (DEV-1100).
+func TestInscricaoRepository_UpdateMultipleStatus_ScopedToCourse(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("filtra por id e por curso_id", func(t *testing.T) {
+		db, mock, cleanup := SetupMockDB(t)
+		defer cleanup()
+		repo := NewInscricaoRepository(db)
+
+		ownID, foreignID := uuid.New(), uuid.New()
+		mock.ExpectBegin()
+		mock.ExpectExec(`UPDATE "inscricoes" SET .* WHERE id IN \(\$\d+,\$\d+\) AND curso_id = \$\d+`).
+			WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), ownID, foreignID, 5).
+			WillReturnResult(sqlmock.NewResult(0, 1))
+		mock.ExpectCommit()
+
+		count, err := repo.UpdateMultipleStatus(ctx, 5, []uuid.UUID{ownID, foreignID}, models.StatusInscricaoApproved, "", "")
+
+		assert.NoError(t, err)
+		assert.Equal(t, 1, count, "o total é o das linhas que o UPDATE gravou")
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
+
+	t.Run("concluded registra concluded_at e segue preso ao curso", func(t *testing.T) {
+		db, mock, cleanup := SetupMockDB(t)
+		defer cleanup()
+		repo := NewInscricaoRepository(db)
+
+		mock.ExpectBegin()
+		mock.ExpectExec(`UPDATE "inscricoes" SET .*"concluded_at".* WHERE id IN \(\$\d+\) AND curso_id = \$\d+`).
+			WillReturnResult(sqlmock.NewResult(0, 1))
+		mock.ExpectCommit()
+
+		count, err := repo.UpdateMultipleStatus(ctx, 5, []uuid.UUID{uuid.New()}, models.StatusInscricaoConcluded, "", "")
+
+		assert.NoError(t, err)
+		assert.Equal(t, 1, count)
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
+
+	t.Run("erro de banco", func(t *testing.T) {
+		db, mock, cleanup := SetupMockDB(t)
+		defer cleanup()
+		repo := NewInscricaoRepository(db)
+
+		mock.ExpectBegin()
+		mock.ExpectExec(`UPDATE "inscricoes"`).WillReturnError(assert.AnError)
+		mock.ExpectRollback()
+
+		count, err := repo.UpdateMultipleStatus(ctx, 5, []uuid.UUID{uuid.New()}, models.StatusInscricaoApproved, "", "")
+
+		assert.Error(t, err)
+		assert.Equal(t, 0, count)
+	})
+}

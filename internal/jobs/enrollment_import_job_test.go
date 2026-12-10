@@ -1264,8 +1264,8 @@ func (m *MockInscricaoService) UpdateStatus(ctx context.Context, inscricaoID uui
 	return args.Error(0)
 }
 
-func (m *MockInscricaoService) UpdateMultipleStatus(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
-	args := m.Called(ctx, inscricaoIDs, status, reason, adminNotes)
+func (m *MockInscricaoService) UpdateMultipleStatus(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+	args := m.Called(ctx, cursoID, inscricaoIDs, status, reason, adminNotes)
 	return args.Int(0), args.Error(1)
 }
 

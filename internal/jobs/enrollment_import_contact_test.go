@@ -37,7 +37,7 @@ func (m *contactMockInscricaoRepo) GetByCursoID(_ context.Context, _ int, _ map[
 func (m *contactMockInscricaoRepo) UpdateStatus(_ context.Context, _ uuid.UUID, _ models.StatusInscricao, _, _ string) error {
 	return nil
 }
-func (m *contactMockInscricaoRepo) UpdateMultipleStatus(_ context.Context, _ []uuid.UUID, _ models.StatusInscricao, _, _ string) (int, error) {
+func (m *contactMockInscricaoRepo) UpdateMultipleStatus(_ context.Context, _ int, _ []uuid.UUID, _ models.StatusInscricao, _, _ string) (int, error) {
 	return 0, nil
 }
 func (m *contactMockInscricaoRepo) GetSummaryByCursoID(_ context.Context, _ int) (*models.EnrollmentSummary, error) {

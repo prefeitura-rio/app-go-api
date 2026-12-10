@@ -2238,7 +2238,7 @@
     },
     "/api/v1/courses/{courseId}/enrollments/status": {
       "put": {
-        "description": "Atualiza o status de várias inscrições de uma vez (aprovação em lote). Só admin total, go:cursos:casa_civil e go:cursos:editor (do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado.",
+        "description": "Atualiza o status de várias inscrições de uma vez (aprovação em lote). Só admin total, casa civil e editor de cursos (este do órgão do curso, com o RBAC ligado); os demais recebem 403, com o RBAC ligado ou desligado, e o cidadão cancela a própria inscrição pela rota individual. Só altera inscrições do curso do caminho: o ID de uma inscrição de outro curso é ignorado e não entra em updated_count.",
         "tags": [
           "inscricoes"
         ],

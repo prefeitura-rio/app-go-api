@@ -153,7 +153,11 @@ func (r *InscricaoRepository) UpdateStatus(ctx context.Context, inscricaoID uuid
 	return nil
 }
 
-func (r *InscricaoRepository) UpdateMultipleStatus(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
+// UpdateMultipleStatus muda o status das inscrições inscricaoIDs que pertencem ao
+// curso cursoID e devolve quantas gravou. O filtro por curso_id fica no próprio
+// UPDATE, sem leitura antes, para que o ID de uma inscrição de outro curso seja
+// ignorado (como um ID inexistente) e nunca alterado (DEV-1100).
+func (r *InscricaoRepository) UpdateMultipleStatus(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error) {
 	updates := map[string]interface{}{
 		"status":     status,
 		"updated_at": time.Now(),
@@ -174,7 +178,7 @@ func (r *InscricaoRepository) UpdateMultipleStatus(ctx context.Context, inscrica
 
 	result := r.db.WithContext(ctx).
 		Model(&models.Inscricao{}).
-		Where("id IN ?", inscricaoIDs).
+		Where("id IN ? AND curso_id = ?", inscricaoIDs, cursoID).
 		Updates(updates)
 
 	if result.Error != nil {

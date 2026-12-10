@@ -165,7 +165,7 @@ type InscricaoRepositoryInterface interface {
 	ExistsByCPFAndCurso(ctx context.Context, cpf string, cursoID int) (bool, error)
 	GetByCursoID(ctx context.Context, cursoID int, filter map[string]interface{}, limit, offset int) ([]*models.Inscricao, int, error)
 	UpdateStatus(ctx context.Context, inscricaoID uuid.UUID, status models.StatusInscricao, reason, adminNotes string) error
-	UpdateMultipleStatus(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error)
+	UpdateMultipleStatus(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error)
 	GetSummaryByCursoID(ctx context.Context, cursoID int) (*models.EnrollmentSummary, error)
 	ListByCPF(ctx context.Context, cpf string, filter map[string]interface{}, offset, limit int) ([]*models.Inscricao, int, error)
 	UpdateCertificate(ctx context.Context, inscricaoID uuid.UUID, certificateURL string) error
@@ -184,7 +184,7 @@ type InscricaoServiceInterface interface {
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Inscricao, error)
 	GetByCursoID(ctx context.Context, cursoID int, filter map[string]interface{}, page, pageSize int) ([]*models.Inscricao, int, error)
 	UpdateStatus(ctx context.Context, inscricaoID uuid.UUID, status models.StatusInscricao, reason, adminNotes string) error
-	UpdateMultipleStatus(ctx context.Context, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error)
+	UpdateMultipleStatus(ctx context.Context, cursoID int, inscricaoIDs []uuid.UUID, status models.StatusInscricao, reason, adminNotes string) (int, error)
 	GetSummaryByCursoID(ctx context.Context, cursoID int) (*models.EnrollmentSummary, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 	ListByCPF(ctx context.Context, cpf string, filter map[string]interface{}, offset, limit int) ([]*models.Inscricao, int, error)
