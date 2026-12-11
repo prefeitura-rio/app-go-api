@@ -272,8 +272,8 @@ type HeimdallSettings struct {
 // AuthSettings define a validação do JWT do Authorization pela API (DEV-1115).
 // Por padrão a API só decodifica o JWT, porque a borda (Istio + ext_authz) o
 // valida. Com AUTH_JWT_ISSUER, a API também confere assinatura (pelo JWKS do
-// Keycloak), emissor e validade, e recusa com 401 o Authorization presente e
-// inválido.
+// Keycloak), emissor, validade e o client para o qual o token foi emitido (azp), e
+// recusa com 401 o Authorization presente e inválido.
 type AuthSettings struct {
 	// JWTIssuer é o valor exato do claim "iss" dos tokens aceitos (ex.:
 	// https://auth.example.com/auth/realms/<realm>). Vazio desliga a validação.
@@ -281,6 +281,12 @@ type AuthSettings struct {
 	// JWKSURL é o endereço do JWKS do emissor. Vazio usa
 	// <JWTIssuer>/protocol/openid-connect/certs (Keycloak).
 	JWKSURL string
+	// AuthorizedParties são os clients do Keycloak (claim "azp") cujos tokens a API
+	// aceita (AUTH_JWT_AUTHORIZED_PARTIES, separados por vírgula). O realm emite
+	// tokens para vários aplicativos com o mesmo CPF, e só o azp diz para qual o
+	// token foi emitido (DEV-1148). Vazia: o verificador usa o padrão (superapp);
+	// nenhuma configuração desliga a checagem. Só vale com JWTIssuer.
+	AuthorizedParties []string
 }
 
 // VerificationEnabled informa se a API confere o JWT (assinatura, emissor e validade).
@@ -591,6 +597,8 @@ func Load() (*AppConfig, error) {
 		Auth: AuthSettings{
 			JWTIssuer: strings.TrimSpace(getEnv(v, "AUTH_JWT_ISSUER", "")),
 			JWKSURL:   strings.TrimSpace(getEnv(v, "AUTH_JWKS_URL", "")),
+
+			AuthorizedParties: getStringSlice(v, "AUTH_JWT_AUTHORIZED_PARTIES"),
 		},
 	}
 
@@ -765,6 +773,9 @@ func logConfig(config *AppConfig) {
 	log.Printf("API Prefix: %s", config.App.APIPrefix)
 	log.Printf("RBAC Enabled: %v", config.App.RBACEnabled)
 	log.Printf("JWT Verification: %v", config.Auth.VerificationEnabled())
+	if config.Auth.VerificationEnabled() {
+		log.Printf("JWT Authorized Parties (azp): %v (vazio = padrão do verificador)", config.Auth.AuthorizedParties)
+	}
 	log.Printf("DB: %s@%s:%d/%s", config.Database.User, config.Database.Host, config.Database.Port, config.Database.Name)
 	log.Printf("Server: %s:%d", config.Server.Host, config.Server.Port)
 	log.Printf("Migrations: %v", config.Migrations.Run)

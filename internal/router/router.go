@@ -33,19 +33,23 @@ func rbacMiddleware(enabled bool, real gin.HandlerFunc) gin.HandlerFunc {
 }
 
 // userContextMiddleware monta o ExtractUserContext. Com AUTH_JWT_ISSUER, o JWT do
-// Authorization é conferido (assinatura pelo JWKS do Keycloak, emissor e validade)
-// e o Authorization presente e inválido é recusado com 401; sem ele, o token só é
-// decodificado, porque a borda o valida (DEV-1115). Configuração inválida é erro
-// de partida, não tráfego sem validação.
+// Authorization é conferido (assinatura pelo JWKS do Keycloak, emissor, validade e
+// o client para o qual foi emitido, o azp: AUTH_JWT_AUTHORIZED_PARTIES, padrão
+// superapp) e o Authorization presente e inválido é recusado com 401; sem ele, o
+// token só é decodificado, porque a borda o valida (DEV-1115). Configuração
+// inválida é erro de partida, não tráfego sem validação.
 func userContextMiddleware(cfg *config.AppConfig) (gin.HandlerFunc, error) {
 	var opts []middlewares.UserContextOption
 	if cfg.Auth.VerificationEnabled() {
-		verifier, err := middlewares.NewJWKSVerifier(cfg.Auth.JWTIssuer, cfg.Auth.JWKSURL)
+		verifier, err := middlewares.NewJWKSVerifier(
+			cfg.Auth.JWTIssuer, cfg.Auth.JWKSURL,
+			middlewares.WithAuthorizedParties(cfg.Auth.AuthorizedParties...),
+		)
 		if err != nil {
 			return nil, fmt.Errorf("failed to configure JWT verification (AUTH_JWT_ISSUER/AUTH_JWKS_URL): %w", err)
 		}
 		opts = append(opts, middlewares.WithTokenVerifier(verifier))
-		log.Println("[Router] JWT verification enabled (signature, issuer and expiry are checked)")
+		log.Printf("[Router] JWT verification enabled (signature, issuer, expiry and azp are checked; authorized parties: %v)", verifier.AuthorizedParties())
 	} else {
 		log.Println("[Router] JWT verification disabled (AUTH_JWT_ISSUER empty): the Authorization token is only decoded; the edge validates it")
 	}

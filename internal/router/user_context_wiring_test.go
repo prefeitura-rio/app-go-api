@@ -37,13 +37,24 @@ func wiringJWKS(t *testing.T, key *rsa.PrivateKey, kid string) *httptest.Server 
 	return srv
 }
 
+// wiringSignedToken assina um token emitido para o client do Superapp (azp = superapp).
 func wiringSignedToken(t *testing.T, key *rsa.PrivateKey, kid, issuer, cpf string, expiry time.Time) string {
+	t.Helper()
+	return wiringSignedTokenFor(t, key, kid, issuer, cpf, "superapp", expiry)
+}
+
+// wiringSignedTokenFor assina um token emitido para o client azp; azp vazio deixa a claim de fora.
+func wiringSignedTokenFor(t *testing.T, key *rsa.PrivateKey, kid, issuer, cpf, azp string, expiry time.Time) string {
 	t.Helper()
 	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.RS256, Key: jose.JSONWebKey{Key: key, KeyID: kid}}, (&jose.SignerOptions{}).WithType("JWT"))
 	require.NoError(t, err)
-	raw, err := jwt.Signed(signer).Claims(map[string]interface{}{
+	claims := map[string]interface{}{
 		"iss": issuer, "sub": "user-a", "preferred_username": cpf, "exp": expiry.Unix(),
-	}).Serialize()
+	}
+	if azp != "" {
+		claims["azp"] = azp
+	}
+	raw, err := jwt.Signed(signer).Claims(claims).Serialize()
 	require.NoError(t, err)
 	return raw
 }
@@ -95,13 +106,15 @@ func TestUserContextMiddleware_WithIssuerVerifiesToken(t *testing.T) {
 	})
 
 	rejected := map[string]string{
-		"JWT sem assinatura válida":     "Bearer " + unsignedJWT(t, identityCPFB, nil),
-		"assinado por outra chave":      "Bearer " + wiringSignedToken(t, evil, "kid-1", wiringIssuer, identityCPFB, future),
-		"emissor diferente":             "Bearer " + wiringSignedToken(t, key, "kid-1", "https://evil.example.test", identityCPFB, future),
-		"expirado":                      "Bearer " + wiringSignedToken(t, key, "kid-1", wiringIssuer, identityCPFB, time.Now().Add(-time.Hour)),
-		"não é JWT":                     "Bearer lixo",
-		"esquema que não é Bearer":      "Basic dXNlcjpwYXNz",
-		"Authorization sem token algum": "Bearer ",
+		"JWT sem assinatura válida":       "Bearer " + unsignedJWT(t, identityCPFB, nil),
+		"assinado por outra chave":        "Bearer " + wiringSignedToken(t, evil, "kid-1", wiringIssuer, identityCPFB, future),
+		"emissor diferente":               "Bearer " + wiringSignedToken(t, key, "kid-1", "https://evil.example.test", identityCPFB, future),
+		"expirado":                        "Bearer " + wiringSignedToken(t, key, "kid-1", wiringIssuer, identityCPFB, time.Now().Add(-time.Hour)),
+		"emitido para outro client (azp)": "Bearer " + wiringSignedTokenFor(t, key, "kid-1", wiringIssuer, identityCPFB, "compstat", future),
+		"sem azp":                         "Bearer " + wiringSignedTokenFor(t, key, "kid-1", wiringIssuer, identityCPFB, "", future),
+		"não é JWT":                       "Bearer lixo",
+		"esquema que não é Bearer":        "Basic dXNlcjpwYXNz",
+		"Authorization sem token algum":   "Bearer ",
 	}
 	for name, header := range rejected {
 		t.Run(name, func(t *testing.T) {
@@ -121,6 +134,51 @@ func TestUserContextMiddleware_InvalidConfigFailsAtStartup(t *testing.T) {
 			mw, err := userContextMiddleware(&config.AppConfig{Auth: auth})
 			assert.Error(t, err)
 			assert.Nil(t, mw)
+		})
+	}
+}
+
+// DEV-1148: AUTH_JWT_AUTHORIZED_PARTIES define os clients (azp) aceitos; o padrão é o
+// superapp e lista vazia ou em branco nunca desliga a checagem.
+func TestUserContextMiddleware_AuthorizedParties(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	jwks := wiringJWKS(t, key, "kid-1")
+	future := time.Now().Add(10 * time.Minute)
+
+	tests := []struct {
+		name    string
+		parties []string
+		azp     string
+		want    int
+	}{
+		{"padrão aceita o superapp", nil, "superapp", http.StatusNoContent},
+		{"padrão recusa pequenos-cariocas", nil, "pequenos-cariocas", http.StatusUnauthorized},
+		{"padrão recusa compstat", nil, "compstat", http.StatusUnauthorized},
+		{"padrão recusa 1746-sf", nil, "1746-sf", http.StatusUnauthorized},
+		{"padrão recusa app-eai", nil, "app-eai", http.StatusUnauthorized},
+		{"padrão recusa token sem azp", nil, "", http.StatusUnauthorized},
+		{"lista vazia não desliga a checagem", []string{}, "compstat", http.StatusUnauthorized},
+		{"lista em branco não desliga a checagem", []string{"", "  "}, "compstat", http.StatusUnauthorized},
+		{"lista em branco mantém o superapp", []string{"", "  "}, "superapp", http.StatusNoContent},
+		{"lista configurada aceita o client dela", []string{"superapp", "portal-interno"}, "portal-interno", http.StatusNoContent},
+		{"lista configurada recusa outro client", []string{"superapp", "portal-interno"}, "compstat", http.StatusUnauthorized},
+		{"lista configurada sem o superapp recusa o superapp", []string{"portal-interno"}, "superapp", http.StatusUnauthorized},
+		{"lista configurada recusa token sem azp", []string{"superapp", "portal-interno"}, "", http.StatusUnauthorized},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mw, err := userContextMiddleware(&config.AppConfig{Auth: config.AuthSettings{JWTIssuer: wiringIssuer, JWKSURL: jwks.URL, AuthorizedParties: tt.parties}})
+			require.NoError(t, err)
+
+			w, cpf := serveUserContext(t, mw, "Bearer "+wiringSignedTokenFor(t, key, "kid-1", wiringIssuer, identityCPFA, tt.azp, future))
+
+			assert.Equal(t, tt.want, w.Code, w.Body.String())
+			if tt.want == http.StatusNoContent {
+				assert.Equal(t, identityCPFA, cpf)
+			} else {
+				assert.Empty(t, cpf, "a identidade do token de outro client não entra no contexto")
+			}
 		})
 	}
 }

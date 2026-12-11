@@ -9207,7 +9207,7 @@ const docTemplate = `{
         },
         "/api/v1/empregabilidade/termos-uso/{cpf}/accept": {
             "put": {
-                "description": "Registra o aceite dos termos de uso pelo usuário autenticado",
+                "description": "Registra o aceite dos termos de uso. O aceite é o consentimento do cidadão: só o próprio dono do CPF (comparado só pelos dígitos) o registra, nem o admin grava o de outra pessoa (403). O CPF é gravado só com dígitos.",
                 "produces": [
                     "application/json"
                 ],
@@ -9227,6 +9227,15 @@ const docTemplate = `{
                 "responses": {
                     "200": {
                         "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {

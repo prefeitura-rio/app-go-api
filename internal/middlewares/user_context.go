@@ -28,6 +28,7 @@ const (
 
 // JWTClaims representa as claims do JWT que nos interessam
 type JWTClaims struct {
+	AuthorizedParty   string `json:"azp"`                // Client do Keycloak para o qual o token foi emitido
 	PreferredUsername string `json:"preferred_username"` // CPF
 	Sub               string `json:"sub"`                // User ID
 	Name              string `json:"name"`               // Full name
