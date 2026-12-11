@@ -1328,6 +1328,175 @@ definitions:
           $ref: '#/definitions/empregabilidade.Zona'
         type: array
     type: object
+  empregabilidade.VagaRecomendada:
+    properties:
+      acessibilidade_pcd:
+        $ref: '#/definitions/empregabilidade.AcessibilidadePCD'
+      areas_atuacao:
+        description: |-
+          Habilidades e competências da vaga (DEV-524), fora da tabela emp_vagas.
+          Só a gestão (POST, PUT e GET /api/v1/empregabilidade/vagas/{id}) os
+          devolve, sempre como lista ([] na vaga sem registro); rotas públicas,
+          listagens e candidaturas não os trazem. No PUT, o campo ausente (ou null)
+          mantém o gravado e a lista enviada substitui o conjunto inteiro ([] apaga
+          tudo). Publicar ou enviar para aprovação exige ao menos uma área, ao
+          menos um conhecimento em cada área e ao menos um comportamento; o
+          rascunho não exige nada.
+        items:
+          $ref: '#/definitions/empregabilidade.VagaAreaAtuacao'
+        type: array
+      areas_formacao_elegibilidade:
+        items:
+          type: string
+        type: array
+      bairro:
+        type: string
+      bairros_elegibilidade:
+        items:
+          type: string
+        type: array
+      beneficios:
+        type: string
+      compatibilidade:
+        example: 75
+        type: integer
+      comportamento_atitudes_ids:
+        description: |-
+          ComportamentoAtitudesIDs são os ids dos comportamentos/atitudes da vaga
+          (catálogo GET /api/v1/empregabilidade/comportamentos-atitudes).
+        items:
+          type: integer
+        type: array
+      comportamentos_atitudes:
+        description: |-
+          ComportamentosAtitudes são os mesmos comportamentos com o nome; só na
+          resposta, ignorado na entrada.
+        items:
+          $ref: '#/definitions/empregabilidade.CatalogoItem'
+        type: array
+      contratante:
+        allOf:
+        - $ref: '#/definitions/empregabilidade.Empresa'
+        description: Relationships
+      created_at:
+        type: string
+      criterios_bloqueio:
+        description: |-
+          CriteriosBloqueio lista os critérios com bloqueio de candidatura ligado;
+          os ausentes estão desligados. Sempre devolvido ([] quando nenhum). No
+          PUT, o campo ausente mantém o estado gravado e [] desliga todos.
+        items:
+          $ref: '#/definitions/empregabilidade.CriterioBloqueio'
+        type: array
+      data_limite:
+        type: string
+        x-nullable: true
+      deleted_at:
+        example: "2024-12-31T23:59:59Z"
+        type: string
+        x-nullable: true
+      descricao:
+        type: string
+      diferenciais:
+        type: string
+      escolaridade_minima:
+        $ref: '#/definitions/empregabilidade.Escolaridade'
+      etapas:
+        items:
+          $ref: '#/definitions/empregabilidade.Etapa'
+        type: array
+      experiencia_carteira:
+        description: |-
+          ExperienciaCarteira é o tempo de experiência em carteira exigido
+          (qualquer_tempo ou minimo_6_meses); null = sem exigência. Sempre
+          devolvido. Com a chave experiencia_carteira em criterios_bloqueio é
+          obrigatório. No PUT, o campo ausente (ou null) mantém o valor gravado e
+          "" remove a exigência.
+        enum:
+        - qualquer_tempo
+        - minimo_6_meses
+        type: string
+        x-nullable: true
+      id:
+        type: string
+      id_contratante:
+        type: string
+      id_escolaridade_minima:
+        type: string
+      id_modelo_trabalho:
+        type: string
+      id_orgao_parceiro:
+        type: string
+      id_regime_contratacao:
+        type: string
+      idade_maxima:
+        type: integer
+      idade_minima:
+        description: Critérios de elegibilidade
+        type: integer
+      idiomas_requisito:
+        items:
+          $ref: '#/definitions/empregabilidade.VagaIdiomaRequisito'
+        type: array
+      informacoes_complementares:
+        items:
+          $ref: '#/definitions/empregabilidade.InformacaoComplementar'
+        type: array
+      jovem_aprendiz:
+        description: |-
+          JovemAprendiz é a opção Jovem Aprendiz da seção Idade: faixa fixa de 14
+          a 24 anos, sem número livre (a opção Maiores de 18 é IdadeMinima).
+          Sempre devolvido; vaga nova sem o campo, e toda vaga anterior a ele,
+          fica desligada. Com a chave jovem_aprendiz em criterios_bloqueio precisa
+          ser true. No PUT, o campo ausente (ou null) mantém o valor gravado.
+        example: false
+        type: boolean
+      modelo_trabalho:
+        $ref: '#/definitions/empregabilidade.ModeloTrabalho'
+      opcao_pcd:
+        $ref: '#/definitions/empregabilidade.OpcaoPCD'
+      orgao_parceiro:
+        $ref: '#/definitions/empregabilidade.OrgaoParceiroPublico'
+      quantidade_estimada_contratacoes:
+        type: integer
+      regime_contratacao:
+        $ref: '#/definitions/empregabilidade.RegimeContratacao'
+      requisitos:
+        type: string
+      responsabilidades:
+        type: string
+      slug:
+        type: string
+      status:
+        $ref: '#/definitions/empregabilidade.StatusVaga'
+      tipos_pcd:
+        items:
+          $ref: '#/definitions/empregabilidade.TipoPCD'
+        type: array
+      titulo:
+        type: string
+      updated_at:
+        type: string
+      valor_vaga:
+        type: number
+        x-nullable: true
+      zonas:
+        items:
+          $ref: '#/definitions/empregabilidade.Zona'
+        type: array
+    type: object
+  empregabilidade.VagasRecomendadasResponse:
+    properties:
+      curriculo_sem_habilidades:
+        description: |-
+          CurriculoSemHabilidades é o currículo sem nenhuma habilidade ou
+          competência preenchida: nenhuma vaga pode ser recomendada.
+        type: boolean
+      data:
+        items:
+          $ref: '#/definitions/empregabilidade.VagaRecomendada'
+        type: array
+    type: object
   empregabilidade.Zona:
     properties:
       created_at:
@@ -10624,6 +10793,61 @@ paths:
               type: string
             type: object
       summary: Criar vaga
+      tags:
+      - empregabilidade-vagas
+  /api/v1/empregabilidade/vagas/recomendadas:
+    get:
+      description: 'Vagas abertas recomendadas ao usuário do token, pela compatibilidade
+        entre as habilidades e competências do currículo e as da vaga: área de atuação
+        em comum vale 1 e cada conhecimento ou comportamento em comum vale 0,25; a
+        vaga entra quando a nota do candidato chega a 75% da nota da vaga. Exige a
+        área de atuação em comum. Ordem: maior compatibilidade primeiro; no empate,
+        a vaga mais recente. Ficam de fora as vagas em que o usuário já se candidatou
+        e a informada em excluir_vaga_id. curriculo_sem_habilidades é true quando
+        o currículo não tem nenhuma habilidade ou competência (data vem vazio).'
+      parameters:
+      - description: ID da vaga que o usuário está vendo, para ficar fora da lista
+        in: query
+        name: excluir_vaga_id
+        type: string
+      - description: 'Quantas vagas devolver (default: 10, máx: 20)'
+        in: query
+        name: limite
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/empregabilidade.VagasRecomendadasResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Listar vagas recomendadas ao cidadão
       tags:
       - empregabilidade-vagas
   /api/v1/empregabilidade/zonas:
