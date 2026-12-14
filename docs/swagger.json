@@ -10017,6 +10017,81 @@
                 }
             }
         },
+        "/api/v1/empregabilidade/vagas/recomendadas": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Vagas abertas recomendadas ao usuário do token, pela compatibilidade entre as habilidades e competências do currículo e as da vaga: área de atuação em comum vale 1 e cada conhecimento ou comportamento em comum vale 0,25; a vaga entra quando a nota do candidato chega a 75% da nota da vaga. Exige a área de atuação em comum. Ordem: maior compatibilidade primeiro; no empate, a vaga mais recente. Ficam de fora as vagas em que o usuário já se candidatou e a informada em excluir_vaga_id. curriculo_sem_habilidades é true quando o currículo não tem nenhuma habilidade ou competência (data vem vazio).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "empregabilidade-vagas"
+                ],
+                "summary": "Listar vagas recomendadas ao cidadão",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID da vaga que o usuário está vendo, para ficar fora da lista",
+                        "name": "excluir_vaga_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Quantas vagas devolver (default: 10, máx: 20)",
+                        "name": "limite",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/empregabilidade.VagasRecomendadasResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/empregabilidade/vagas/{id}": {
             "get": {
                 "description": "Retorna uma vaga pelo ID, com as habilidades e competências cadastradas: areas_atuacao (cada área com id_area_atuacao, nome, conhecimento_ids e conhecimentos), comportamento_atitudes_ids e comportamentos_atitudes. Vaga sem registro devolve listas vazias. As rotas públicas não trazem esses campos.\norgao_parceiro completo, com o diagnóstico da sincronização com a RMI (sync_status, sync_error, last_synced_at, metadata), só para os perfis de gestão (admin ou go:empregabilidade:*); os demais recebem só id, orgao_id, cd_ua, name e sigla, como nas rotas públicas.",
@@ -15936,6 +16011,214 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/empregabilidade.Zona"
+                    }
+                }
+            }
+        },
+        "empregabilidade.VagaRecomendada": {
+            "type": "object",
+            "properties": {
+                "acessibilidade_pcd": {
+                    "$ref": "#/definitions/empregabilidade.AcessibilidadePCD"
+                },
+                "areas_atuacao": {
+                    "description": "Habilidades e competências da vaga (DEV-524), fora da tabela emp_vagas.\nSó a gestão (POST, PUT e GET /api/v1/empregabilidade/vagas/{id}) os\ndevolve, sempre como lista ([] na vaga sem registro); rotas públicas,\nlistagens e candidaturas não os trazem. No PUT, o campo ausente (ou null)\nmantém o gravado e a lista enviada substitui o conjunto inteiro ([] apaga\ntudo). Publicar ou enviar para aprovação exige ao menos uma área, ao\nmenos um conhecimento em cada área e ao menos um comportamento; o\nrascunho não exige nada.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.VagaAreaAtuacao"
+                    }
+                },
+                "areas_formacao_elegibilidade": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "bairro": {
+                    "type": "string"
+                },
+                "bairros_elegibilidade": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "beneficios": {
+                    "type": "string"
+                },
+                "compatibilidade": {
+                    "type": "integer",
+                    "example": 75
+                },
+                "comportamento_atitudes_ids": {
+                    "description": "ComportamentoAtitudesIDs são os ids dos comportamentos/atitudes da vaga\n(catálogo GET /api/v1/empregabilidade/comportamentos-atitudes).",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "comportamentos_atitudes": {
+                    "description": "ComportamentosAtitudes são os mesmos comportamentos com o nome; só na\nresposta, ignorado na entrada.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.CatalogoItem"
+                    }
+                },
+                "contratante": {
+                    "description": "Relationships",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/empregabilidade.Empresa"
+                        }
+                    ]
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "criterios_bloqueio": {
+                    "description": "CriteriosBloqueio lista os critérios com bloqueio de candidatura ligado;\nos ausentes estão desligados. Sempre devolvido ([] quando nenhum). No\nPUT, o campo ausente mantém o estado gravado e [] desliga todos.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.CriterioBloqueio"
+                    }
+                },
+                "data_limite": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "deleted_at": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "2024-12-31T23:59:59Z"
+                },
+                "descricao": {
+                    "type": "string"
+                },
+                "diferenciais": {
+                    "type": "string"
+                },
+                "escolaridade_minima": {
+                    "$ref": "#/definitions/empregabilidade.Escolaridade"
+                },
+                "etapas": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.Etapa"
+                    }
+                },
+                "experiencia_carteira": {
+                    "description": "ExperienciaCarteira é o tempo de experiência em carteira exigido\n(qualquer_tempo ou minimo_6_meses); null = sem exigência. Sempre\ndevolvido. Com a chave experiencia_carteira em criterios_bloqueio é\nobrigatório. No PUT, o campo ausente (ou null) mantém o valor gravado e\n\"\" remove a exigência.",
+                    "type": "string",
+                    "enum": [
+                        "qualquer_tempo",
+                        "minimo_6_meses"
+                    ],
+                    "x-nullable": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "id_contratante": {
+                    "type": "string"
+                },
+                "id_escolaridade_minima": {
+                    "type": "string"
+                },
+                "id_modelo_trabalho": {
+                    "type": "string"
+                },
+                "id_orgao_parceiro": {
+                    "type": "string"
+                },
+                "id_regime_contratacao": {
+                    "type": "string"
+                },
+                "idade_maxima": {
+                    "type": "integer"
+                },
+                "idade_minima": {
+                    "description": "Critérios de elegibilidade",
+                    "type": "integer"
+                },
+                "idiomas_requisito": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.VagaIdiomaRequisito"
+                    }
+                },
+                "informacoes_complementares": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.InformacaoComplementar"
+                    }
+                },
+                "jovem_aprendiz": {
+                    "description": "JovemAprendiz é a opção Jovem Aprendiz da seção Idade: faixa fixa de 14\na 24 anos, sem número livre (a opção Maiores de 18 é IdadeMinima).\nSempre devolvido; vaga nova sem o campo, e toda vaga anterior a ele,\nfica desligada. Com a chave jovem_aprendiz em criterios_bloqueio precisa\nser true. No PUT, o campo ausente (ou null) mantém o valor gravado.",
+                    "type": "boolean",
+                    "example": false
+                },
+                "modelo_trabalho": {
+                    "$ref": "#/definitions/empregabilidade.ModeloTrabalho"
+                },
+                "opcao_pcd": {
+                    "$ref": "#/definitions/empregabilidade.OpcaoPCD"
+                },
+                "orgao_parceiro": {
+                    "$ref": "#/definitions/empregabilidade.OrgaoParceiroPublico"
+                },
+                "quantidade_estimada_contratacoes": {
+                    "type": "integer"
+                },
+                "regime_contratacao": {
+                    "$ref": "#/definitions/empregabilidade.RegimeContratacao"
+                },
+                "requisitos": {
+                    "type": "string"
+                },
+                "responsabilidades": {
+                    "type": "string"
+                },
+                "slug": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/empregabilidade.StatusVaga"
+                },
+                "tipos_pcd": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.TipoPCD"
+                    }
+                },
+                "titulo": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "valor_vaga": {
+                    "type": "number",
+                    "x-nullable": true
+                },
+                "zonas": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.Zona"
+                    }
+                }
+            }
+        },
+        "empregabilidade.VagasRecomendadasResponse": {
+            "type": "object",
+            "properties": {
+                "curriculo_sem_habilidades": {
+                    "description": "CurriculoSemHabilidades é o currículo sem nenhuma habilidade ou\ncompetência preenchida: nenhuma vaga pode ser recomendada.",
+                    "type": "boolean"
+                },
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/empregabilidade.VagaRecomendada"
                     }
                 }
             }

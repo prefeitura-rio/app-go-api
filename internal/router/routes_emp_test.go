@@ -211,6 +211,10 @@ func TestRegisterEmpregabilidadeRoutes(t *testing.T) {
 		if !routeExists(routes, "GET", "/api/v1/empregabilidade/vagas/:id") {
 			t.Error("Expected GET /api/v1/empregabilidade/vagas/:id route")
 		}
+		// Vagas recomendadas ao cidadão: sem vagaAuth, que é só de gestão.
+		if !routeExists(routes, "GET", "/api/v1/empregabilidade/vagas/recomendadas") {
+			t.Error("Expected GET /api/v1/empregabilidade/vagas/recomendadas route")
+		}
 		if !routeExists(routes, "PUT", "/api/v1/empregabilidade/vagas/:id") {
 			t.Error("Expected PUT /api/v1/empregabilidade/vagas/:id route")
 		}

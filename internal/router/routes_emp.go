@@ -80,6 +80,9 @@ func registerEmpregabilidadeRoutes(apiV1, apiPublic *gin.RouterGroup, app *wire.
 		empVagas.POST("", vagaAuth, vagaOrgaoInjector, app.EmpVagaHandler.Create)
 		empVagas.POST("/draft", vagaAuth, vagaOrgaoInjector, app.EmpVagaHandler.Create)
 		empVagas.GET("", vagaAuth, vagaListFilter, app.EmpVagaHandler.List)
+		// Vagas recomendadas ao cidadão logado, pelo CPF do token: sem vagaAuth,
+		// que é só dos perfis de gestão.
+		empVagas.GET("/recomendadas", app.EmpVagaHandler.Recomendadas)
 		empVagas.GET("/:id", vagaAuth, vagaReadOwnership, app.EmpVagaHandler.GetByID)
 		empVagas.PUT("/:id", vagaAuth, vagaOrgaoInjector, vagaOwnership, app.EmpVagaHandler.Update)
 		empVagas.DELETE("/:id", vagaAuth, vagaOwnership, app.EmpVagaHandler.Delete)

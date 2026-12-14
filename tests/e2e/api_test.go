@@ -587,3 +587,103 @@ func TestRankingCandidatosContract(t *testing.T) {
 		}
 	}
 }
+
+// TestVagasRecomendadasRequiresAuthorization checks that the vagas recommended
+// to the citizen stay closed without credentials: the list is computed from the
+// citizen's resume, identified by the CPF in the token.
+func TestVagasRecomendadasRequiresAuthorization(t *testing.T) {
+	baseURL := getBaseURL(t)
+	client := &http.Client{Timeout: 10 * time.Second}
+
+	for _, path := range []string{
+		"/api/v1/empregabilidade/vagas/recomendadas",
+		"/api/v1/empregabilidade/vagas/recomendadas?excluir_vaga_id=00000000-0000-0000-0000-000000000000&limite=5",
+	} {
+		t.Run(path, func(t *testing.T) {
+			resp, err := client.Get(baseURL + path)
+			if err != nil {
+				t.Fatalf("Request failed: %v", err)
+			}
+			defer resp.Body.Close()
+
+			if resp.StatusCode != http.StatusUnauthorized && resp.StatusCode != http.StatusForbidden {
+				t.Errorf("Expected 401 or 403 without credentials, got %d", resp.StatusCode)
+			}
+		})
+	}
+}
+
+// TestVagasRecomendadasContract checks the running API publishes what the
+// citizen app uses for the recommended vagas section on the vaga page: the
+// endpoint with the vaga to leave out and the limit, each vaga with its
+// compatibility, and the flag that asks the citizen to complete the resume.
+func TestVagasRecomendadasContract(t *testing.T) {
+	baseURL := getBaseURL(t)
+	client := &http.Client{Timeout: 10 * time.Second}
+
+	resp, err := client.Get(baseURL + "/docs/doc.json")
+	if err != nil {
+		t.Fatalf("Request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("Expected 200 for the OpenAPI spec, got %d", resp.StatusCode)
+	}
+
+	var spec struct {
+		Paths map[string]map[string]struct {
+			Parameters []struct {
+				Name string `json:"name"`
+				In   string `json:"in"`
+			} `json:"parameters"`
+		} `json:"paths"`
+		Definitions map[string]struct {
+			Properties map[string]json.RawMessage `json:"properties"`
+		} `json:"definitions"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&spec); err != nil {
+		t.Fatalf("Failed to decode OpenAPI spec: %v", err)
+	}
+
+	const recomendadas = "/api/v1/empregabilidade/vagas/recomendadas"
+	operation, ok := spec.Paths[recomendadas]["get"]
+	if !ok {
+		t.Fatalf("OpenAPI spec missing GET %s", recomendadas)
+	}
+	publicados := map[string]bool{}
+	for _, p := range operation.Parameters {
+		if p.In == "query" {
+			publicados[p.Name] = true
+		}
+	}
+	for _, parametro := range []string{"excluir_vaga_id", "limite"} {
+		if !publicados[parametro] {
+			t.Errorf("GET %s missing query parameter %s", recomendadas, parametro)
+		}
+	}
+
+	contrato := []struct {
+		definition string
+		fields     []string
+	}{
+		{"empregabilidade.VagasRecomendadasResponse", []string{"data", "curriculo_sem_habilidades"}},
+		// O card da vaga usa os mesmos campos da listagem pública, mais a compatibilidade.
+		{"empregabilidade.VagaRecomendada", []string{
+			"id", "slug", "titulo", "contratante", "modelo_trabalho", "regime_contratacao",
+			"bairro", "data_limite", "compatibilidade",
+		}},
+	}
+	for _, item := range contrato {
+		definition, ok := spec.Definitions[item.definition]
+		if !ok {
+			t.Errorf("OpenAPI spec missing %s", item.definition)
+			continue
+		}
+		for _, field := range item.fields {
+			if _, ok := definition.Properties[field]; !ok {
+				t.Errorf("Vagas recomendadas contract missing field %s.%s", item.definition, field)
+			}
+		}
+	}
+}

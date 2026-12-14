@@ -49,6 +49,10 @@ type VagaService struct {
 	repo            VagaRepoInterface
 	empresaRepo     EmpresaRepoInterface
 	candidaturaRepo CandidaturaRepoForVagaInterface
+
+	// Vagas recomendadas ao cidadão (ver SetRecomendacao); nil desliga.
+	recomendacaoVagas  RecomendacaoVagaRepoInterface
+	recomendacaoPerfis PerfilRecomendacaoRepoInterface
 }
 
 func NewVagaService(
