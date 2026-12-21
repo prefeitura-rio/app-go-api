@@ -4,9 +4,21 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      preview_hash:
+        description: Expected Argo Rollouts preview hash for a Reloader-only revision
+        required: true
+        type: string
+
+concurrency:
+  group: go-api-staging-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   deploy-and-test:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: staging
     permissions:
@@ -90,7 +102,7 @@ jobs:
         if: steps.check-k8s-only.outputs.k8s_only != 'true'
         id: digest
         run: |
-          DIGEST=$(docker buildx imagetools inspect $IMAGE_NAME:latest --format '{{.Manifest.Digest}}' | grep -oE 'sha256:[a-f0-9]+' | head -n1)
+          DIGEST=$(docker buildx imagetools inspect "$IMAGE_NAME:$COMMIT_HASH" --format '{{.Manifest.Digest}}' | grep -oE 'sha256:[a-f0-9]+' | head -n1)
           echo "DIGEST=$DIGEST" >> $GITHUB_ENV
           echo "Image digest: $DIGEST"
 
@@ -113,12 +125,6 @@ jobs:
         with:
           version: latest
 
-      - name: Install Argo Rollouts kubectl plugin
-        run: |
-          curl -fLO https://github.com/argoproj/argo-rollouts/releases/latest/download/kubectl-argo-rollouts-linux-amd64
-          chmod +x ./kubectl-argo-rollouts-linux-amd64
-          sudo mv ./kubectl-argo-rollouts-linux-amd64 /usr/local/bin/kubectl-argo-rollouts
-
       - name: Configure kubectl for GKE
         run: gcloud container clusters get-credentials --dns-endpoint application --zone=us-central1 --project="${{ vars.GCP_PROJECT_ID }}"
 
@@ -134,123 +140,10 @@ jobs:
 
           echo "✅ ArgoCD Application updated with new image override"
 
-      - name: Wait for ArgoCD sync and blue-green preview
+      - name: Smoke and promote the deployed preview
         if: steps.check-k8s-only.outputs.k8s_only != 'true'
-        timeout-minutes: 5
-        run: |
-          echo "Waiting for ArgoCD to sync and create blue-green preview..."
-          echo "Expected image: $IMAGE_NAME:$COMMIT_HASH@$DIGEST"
-
-          # Wait for the rollout spec to be updated with the new image
-          for i in {1..60}; do
-            CURRENT_IMAGE=$(kubectl get rollout go -n go -o jsonpath='{.spec.template.spec.containers[0].image}')
-            SYNC_STATUS=$(kubectl get application go -n argocd -o jsonpath='{.status.sync.status}')
-
-            echo "Attempt $i/60: Image=$CURRENT_IMAGE, ArgoCD Sync=$SYNC_STATUS"
-
-            if [[ "$CURRENT_IMAGE" == "$IMAGE_NAME:$COMMIT_HASH@$DIGEST" ]]; then
-              echo "✅ Rollout spec updated with new image!"
-              break
-            fi
-
-            if [ $i -eq 60 ]; then
-              echo "❌ Timeout waiting for rollout image update"
-              echo "Expected: $IMAGE_NAME:$COMMIT_HASH@$DIGEST"
-              echo "Got: $CURRENT_IMAGE"
-              echo ""
-              echo "ArgoCD Application status:"
-              kubectl get application go -n argocd -o yaml
-              echo ""
-              echo "Rollout status:"
-              kubectl get rollout go -n go -o yaml
-              exit 1
-            fi
-
-            sleep 5
-          done
-
-          # Wait for Argo Rollouts to create the preview
-          echo "Waiting for blue-green preview to be created..."
-          sleep 5
-
-          # Check rollout status
-          kubectl argo rollouts get rollout go -n go
-
-      - name: Set up port forward to preview service
-        if: steps.check-k8s-only.outputs.k8s_only != 'true'
-        run: |
-          echo "Waiting for preview pods to be fully ready..."
-          # Wait for ALL pods with app=go label to be ready (2/2 containers including Istio sidecar)
-          kubectl wait --for=condition=ready pod -l app=go -n go --timeout=5m || true
-
-          # Give pods a few extra seconds to fully initialize
-          echo "Waiting for application to fully start..."
-          sleep 10
-
-          echo "Setting up port forward to preview service..."
-          # Start port-forward in background
-          kubectl port-forward -n go service/go-preview 8080:80 &
-          PORT_FORWARD_PID=$!
-          echo "PORT_FORWARD_PID=$PORT_FORWARD_PID" >> $GITHUB_ENV
-
-          # Wait for port-forward to be ready
-          echo "Waiting for port-forward to be ready..."
-          for i in {1..30}; do
-            if curl -s http://localhost:8080/health > /dev/null 2>&1; then
-              echo "Port-forward is ready!"
-              break
-            fi
-            if [ $i -eq 30 ]; then
-              echo "Port-forward failed to become ready"
-              kill $PORT_FORWARD_PID 2>/dev/null || true
-              exit 1
-            fi
-            echo "Attempt $i/30: Waiting for port-forward..."
-            sleep 2
-          done
-
-      - name: Run smoke tests against preview
-        if: steps.check-k8s-only.outputs.k8s_only != 'true'
-        run: |
-          echo "Running smoke tests against preview service..."
-
-          # Health check
-          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/health)
-          if [ "$HTTP_CODE" != "200" ]; then
-            echo "❌ Health check failed with HTTP $HTTP_CODE"
-            exit 1
-          fi
-          echo "✅ Health check passed"
-
-          echo "✅ All smoke tests passed!"
-
-      - name: Clean up port forward
-        if: steps.check-k8s-only.outputs.k8s_only != 'true' && always()
-        run: |
-          echo "Cleaning up port-forward..."
-          kill $PORT_FORWARD_PID 2>/dev/null || true
-
-      - name: Promote to Stable
-        if: steps.check-k8s-only.outputs.k8s_only != 'true' && success()
-        run: |
-          echo "✅ Tests passed! Promoting to stable..."
-
-          # Promote preview to active (stable)
-          kubectl argo rollouts promote go -n go
-
-          # Wait for promotion to complete
-          kubectl argo rollouts status go -n go --timeout=5m
-
-      - name: Rollback on Failure
-        if: steps.check-k8s-only.outputs.k8s_only != 'true' && failure()
-        run: |
-          echo "❌ Tests failed! Aborting rollout..."
-
-          # Abort the rollout (keeps stable service unchanged)
-          kubectl argo rollouts abort go -n go
-
-          echo "Rollout aborted. Preview discarded. Stable service unchanged."
-          exit 1
+        timeout-minutes: 12
+        run: bash scripts/staging-bluegreen.sh deploy "$IMAGE_NAME:$COMMIT_HASH@$DIGEST"
 
       - name: Create deployment summary
         if: always() && steps.check-k8s-only.outputs.k8s_only != 'true'
@@ -268,9 +161,7 @@ jobs:
             echo "- Blue-green rollout complete" >> $GITHUB_STEP_SUMMARY
           else
             echo "### ❌ Deployment Failed" >> $GITHUB_STEP_SUMMARY
-            echo "- Smoke tests failed" >> $GITHUB_STEP_SUMMARY
-            echo "- Rollout aborted" >> $GITHUB_STEP_SUMMARY
-            echo "- Active service unchanged" >> $GITHUB_STEP_SUMMARY
+            echo "- Check the workflow logs for the failed gate and rollout state." >> $GITHUB_STEP_SUMMARY
           fi
 
       - name: Send Discord notification
@@ -298,7 +189,7 @@ jobs:
             STATUS_EMOJI="❌"
             STATUS_TEXT="Failed"
             COLOR="15158332"  # Red
-            DESCRIPTION="Smoke tests failed. Rollout aborted. Active service unchanged."
+            DESCRIPTION="Staging deployment failed. Check the workflow logs for the failed gate and rollout state."
           fi
 
           # Create Discord embed
@@ -343,3 +234,48 @@ jobs:
           curl -H "Content-Type: application/json" \
                -d "$DISCORD_PAYLOAD" \
                "$DISCORD_WEBHOOK"
+
+  promote-reload:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'prefeitura-rio/app-go-api'
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Require the exact staging ref before cloud authentication
+        run: |
+          [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_REPOSITORY" == prefeitura-rio/app-go-api ]]
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: rj-superapp-staging
+
+      - name: Install gke-gcloud-auth-plugin
+        run: gcloud components install gke-gcloud-auth-plugin
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: latest
+
+      - name: Configure kubectl for staging GKE
+        run: gcloud container clusters get-credentials --dns-endpoint application --region=us-central1 --project=rj-superapp-staging
+
+      - name: Validate, smoke and promote the Reloader preview
+        env:
+          PREVIEW_HASH: ${{ inputs.preview_hash }}
+        run: bash scripts/staging-bluegreen.sh reload "$PREVIEW_HASH"
